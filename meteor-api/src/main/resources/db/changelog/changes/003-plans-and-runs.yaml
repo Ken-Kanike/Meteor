@@ -1,0 +1,76 @@
+databaseChangeLog:
+  - changeSet:
+      id: 003-test-plan
+      author: meteor
+      changes:
+        - createTable:
+            tableName: test_plan
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints: { nullable: false, foreignKeyName: fk_plan_user, references: app_user(id), deleteCascade: true }
+              - column: { name: name, type: varchar(120), constraints: { nullable: false } }
+              - column: { name: source, type: varchar(10), constraints: { nullable: false } }
+              - column: { name: plan_json, type: text }
+              - column: { name: jmx_xml, type: text }
+              - column: { name: version, type: int, defaultValueNumeric: 0, constraints: { nullable: false } }
+              - column: { name: created_at, type: timestamptz, constraints: { nullable: false } }
+              - column: { name: updated_at, type: timestamptz, constraints: { nullable: false } }
+        - createIndex:
+            tableName: test_plan
+            indexName: ix_plan_user
+            columns:
+              - column: { name: user_id }
+
+  - changeSet:
+      id: 003-run
+      author: meteor
+      changes:
+        - createTable:
+            tableName: run
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column:
+                  name: plan_id
+                  type: uuid
+                  constraints: { nullable: false, foreignKeyName: fk_run_plan, references: test_plan(id), deleteCascade: true }
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints: { nullable: false, foreignKeyName: fk_run_user, references: app_user(id), deleteCascade: true }
+              - column:
+                  name: runner_id
+                  type: uuid
+                  constraints: { foreignKeyName: fk_run_runner, references: runner(id) }
+              - column: { name: status, type: varchar(20), constraints: { nullable: false } }
+              - column: { name: users, type: int, constraints: { nullable: false } }
+              - column: { name: ramp_up_seconds, type: int, constraints: { nullable: false } }
+              - column: { name: hold_seconds, type: int, constraints: { nullable: false } }
+              - column: { name: stop_reason, type: varchar(300) }
+              - column: { name: created_at, type: timestamptz, constraints: { nullable: false } }
+              - column: { name: started_at, type: timestamptz }
+              - column: { name: ended_at, type: timestamptz }
+        - createIndex:
+            tableName: run
+            indexName: ix_run_user_status
+            columns:
+              - column: { name: user_id }
+              - column: { name: status }
+
+  - changeSet:
+      id: 003-run-manifest
+      author: meteor
+      changes:
+        - createTable:
+            tableName: run_manifest
+            remarks: The signed list of what a runner may do for one run.
+            columns:
+              - column:
+                  name: run_id
+                  type: uuid
+                  constraints: { primaryKey: true, nullable: false, foreignKeyName: fk_manifest_run, references: run(id), deleteCascade: true }
+              - column: { name: hosts, type: text, constraints: { nullable: false } }
+              - column: { name: signed_jws, type: text, constraints: { nullable: false } }
+              - column: { name: expires_at, type: timestamptz, constraints: { nullable: false } }

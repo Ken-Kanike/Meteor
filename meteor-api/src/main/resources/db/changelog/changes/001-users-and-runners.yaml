@@ -1,0 +1,40 @@
+databaseChangeLog:
+  - changeSet:
+      id: 001-app-user
+      author: meteor
+      changes:
+        - createTable:
+            tableName: app_user
+            remarks: People who sign in with GitHub. No passwords are stored.
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: github_id, type: bigint, constraints: { nullable: false, unique: true } }
+              - column: { name: login, type: varchar(100), constraints: { nullable: false } }
+              - column: { name: display_name, type: varchar(200) }
+              - column: { name: suspended, type: boolean, defaultValueBoolean: false, constraints: { nullable: false } }
+              - column: { name: created_at, type: timestamptz, constraints: { nullable: false } }
+
+  - changeSet:
+      id: 001-runner
+      author: meteor
+      changes:
+        - createTable:
+            tableName: runner
+            remarks: Paired runners. The pairing token is stored only as a SHA-256 hash.
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column:
+                  name: user_id
+                  type: uuid
+                  constraints: { nullable: false, foreignKeyName: fk_runner_user, references: app_user(id), deleteCascade: true }
+              - column: { name: name, type: varchar(100), constraints: { nullable: false } }
+              - column: { name: token_hash, type: char(64), constraints: { nullable: false, unique: true } }
+              - column: { name: version, type: varchar(40) }
+              - column: { name: last_seen_at, type: timestamptz }
+              - column: { name: revoked_at, type: timestamptz }
+              - column: { name: created_at, type: timestamptz, constraints: { nullable: false } }
+        - createIndex:
+            tableName: runner
+            indexName: ix_runner_user
+            columns:
+              - column: { name: user_id }

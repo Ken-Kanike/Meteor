@@ -1,0 +1,93 @@
+databaseChangeLog:
+  - changeSet:
+      id: 004-run-metric
+      author: meteor
+      changes:
+        - createTable:
+            tableName: run_metric
+            remarks: Per-second rollups sent by runners. Raw results stay on the user's machine.
+            columns:
+              - column:
+                  name: run_id
+                  type: uuid
+                  constraints: { nullable: false, foreignKeyName: fk_metric_run, references: run(id), deleteCascade: true }
+              - column: { name: epoch_second, type: bigint, constraints: { nullable: false } }
+              - column: { name: label, type: varchar(120), constraints: { nullable: false } }
+              - column: { name: samples, type: bigint, constraints: { nullable: false } }
+              - column: { name: errors, type: bigint, constraints: { nullable: false } }
+              - column: { name: p50_ms, type: bigint, constraints: { nullable: false } }
+              - column: { name: p90_ms, type: bigint, constraints: { nullable: false } }
+              - column: { name: p95_ms, type: bigint, constraints: { nullable: false } }
+              - column: { name: p99_ms, type: bigint, constraints: { nullable: false } }
+              - column: { name: max_ms, type: bigint, constraints: { nullable: false } }
+              - column: { name: bytes, type: bigint, constraints: { nullable: false } }
+        - addPrimaryKey:
+            tableName: run_metric
+            columnNames: run_id, epoch_second, label
+            constraintName: pk_run_metric
+
+  - changeSet:
+      id: 004-run-error
+      author: meteor
+      changes:
+        - createTable:
+            tableName: run_error
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column:
+                  name: run_id
+                  type: uuid
+                  constraints: { nullable: false, foreignKeyName: fk_error_run, references: run(id), deleteCascade: true }
+              - column: { name: label, type: varchar(120), constraints: { nullable: false } }
+              - column: { name: code, type: varchar(20), constraints: { nullable: false } }
+              - column: { name: message_sample, type: varchar(300) }
+              - column: { name: count, type: bigint, constraints: { nullable: false } }
+
+  - changeSet:
+      id: 004-ai-report
+      author: meteor
+      changes:
+        - createTable:
+            tableName: ai_report
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column:
+                  name: run_id
+                  type: uuid
+                  constraints: { foreignKeyName: fk_report_run, references: run(id), deleteCascade: true }
+              - column:
+                  name: plan_id
+                  type: uuid
+                  constraints: { foreignKeyName: fk_report_plan, references: test_plan(id), deleteCascade: true }
+              - column: { name: kind, type: varchar(20), constraints: { nullable: false } }
+              - column: { name: model, type: varchar(100), constraints: { nullable: false } }
+              - column: { name: input_hash, type: char(64), constraints: { nullable: false } }
+              - column: { name: facts_json, type: text }
+              - column: { name: body_md, type: text, constraints: { nullable: false } }
+              - column: { name: created_at, type: timestamptz, constraints: { nullable: false } }
+        - createIndex:
+            tableName: ai_report
+            indexName: ix_report_input_hash
+            columns:
+              - column: { name: input_hash }
+
+  - changeSet:
+      id: 004-audit-event
+      author: meteor
+      changes:
+        - createTable:
+            tableName: audit_event
+            remarks: Who did what. Never holds secrets; IP addresses are stored only as hashes.
+            columns:
+              - column: { name: id, type: uuid, constraints: { primaryKey: true, nullable: false } }
+              - column: { name: user_id, type: uuid }
+              - column: { name: action, type: varchar(50), constraints: { nullable: false } }
+              - column: { name: subject, type: varchar(300) }
+              - column: { name: ip_hash, type: char(64) }
+              - column: { name: at, type: timestamptz, constraints: { nullable: false } }
+        - createIndex:
+            tableName: audit_event
+            indexName: ix_audit_user_at
+            columns:
+              - column: { name: user_id }
+              - column: { name: at }
