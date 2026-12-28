@@ -421,11 +421,11 @@ flowchart LR
 
 **Phase 5: Kafka path and local stack**
 
-- [ ] Metrics transport interface with HTTP adapter
-- [ ] Kafka adapter for run metrics
-- [ ] Docker Compose stack with api, Postgres, Kafka and runner
-- [ ] Testcontainers tests for the Kafka path
-- [ ] Spring Cloud Gateway for local and Kubernetes setups
+- [x] Metrics transport interface with HTTP adapter
+- [x] Kafka adapter for run metrics
+- [x] Docker Compose stack with api, Postgres, Kafka and runner
+- [x] Testcontainers tests for the Kafka path
+- [x] Spring Cloud Gateway for local and Kubernetes setups
 
 **Phase 6: AI**
 
@@ -532,14 +532,14 @@ docker run --rm -v "$PWD:/work" meteor-runner run --plan=/work/my-plan.json --co
 
 ## Running the full local stack
 
-`compose.yaml` starts the api, Postgres and Kafka on your machine, with metrics flowing through Kafka.
+`compose.yaml` starts the gateway, api, Postgres and Kafka on your machine, with metrics flowing through Kafka.
 
 ```bash
 cp .env.example .env        # add a GitHub OAuth app's client id and secret for sign-in
 docker compose up --build
 ```
 
-The api answers on http://localhost:8080. After pairing a runner, put its token in `.env` as `METEOR_RUNNER_TOKEN` and start it with `docker compose --profile runner up runner`. Postgres and Kafka listen on localhost only.
+Open http://localhost:8000. The Spring Cloud Gateway there sends api and sign-in paths to the api, adds an `X-Request-Id` to every request, and serves the web app from `METEOR_WEB_URI` (by default an Angular dev server on port 4200). After pairing a runner, put its token in `.env` as `METEOR_RUNNER_TOKEN` and start it with `docker compose --profile runner up runner`. Postgres and Kafka listen on localhost only.
 
 ## Connecting a runner to the hosted service
 
