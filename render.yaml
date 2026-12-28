@@ -1,0 +1,42 @@
+# Render blueprint for the Meteor api on the free plan.
+#
+# Create it from the Render dashboard: New > Blueprint, pick this repository. Values marked sync: false are
+# asked for when the blueprint is created; type them there, never into this file.
+services:
+  - type: web
+    name: meteor-api
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: .
+    dockerfilePath: ./meteor-api/Dockerfile
+    healthCheckPath: /actuator/health/readiness
+    autoDeploy: true
+    envVars:
+      # Neon Postgres, as a JDBC URL: jdbc:postgresql://<host>/<database>?sslmode=require
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      # GitHub OAuth app; its callback URL is <METEOR_PUBLIC_URL>/login/oauth2/code/github
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      # The web app's address on Vercel, such as https://meteor-xyz.vercel.app
+      - key: METEOR_WEB_ORIGIN
+        sync: false
+      - key: METEOR_PUBLIC_URL
+        sync: false
+      # Free AI keys; leave either blank to turn that provider off
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      # Add the signing key as a Render secret file named meteor-manifest-key.pem
+      - key: MANIFEST_SIGNING_KEY_PATH
+        value: /etc/secrets/meteor-manifest-key.pem
+      - key: TRACING_SAMPLE_RATE
+        value: "0"

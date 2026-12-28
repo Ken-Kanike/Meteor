@@ -22,6 +22,8 @@ spring:
             client-id: ${GITHUB_CLIENT_ID:not-configured}
             client-secret: ${GITHUB_CLIENT_SECRET:not-configured}
             scope: read:user
+            # Behind the web host's rewrites, the callback must use the public address the user sees.
+            redirect-uri: "${METEOR_PUBLIC_URL:{baseUrl}}/login/oauth2/code/{registrationId}"
   servlet:
     multipart:
       max-file-size: 5MB

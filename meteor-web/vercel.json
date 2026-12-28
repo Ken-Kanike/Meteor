@@ -1,0 +1,32 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "npx ng build",
+  "outputDirectory": "dist/meteor-web/browser",
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://meteor-api.onrender.com/api/:path*" },
+    { "source": "/oauth2/:path*", "destination": "https://meteor-api.onrender.com/oauth2/:path*" },
+    { "source": "/login/:path*", "destination": "https://meteor-api.onrender.com/login/:path*" },
+    { "source": "/.well-known/meteor-keys", "destination": "https://meteor-api.onrender.com/.well-known/meteor-keys" },
+    { "source": "/((?!.*\\.).*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+        { "key": "Strict-Transport-Security", "value": "max-age=31536000; includeSubDomains" },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://github.com"
+        }
+      ]
+    },
+    {
+      "source": "/(.*)\\.(js|css|woff2|ico|svg|png)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    }
+  ]
+}
