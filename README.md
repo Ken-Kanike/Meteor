@@ -238,21 +238,23 @@ Breaking changes go to `/api/v2`. The runner sends its version on every call, an
 
 Three AI features, all through Spring AI. The rule throughout: Java code measures and decides, the model only drafts and explains.
 
-1. **Plan drafting.** Input: an OpenAPI spec (trimmed to paths, methods, parameters and example bodies) and a short goal. The model returns JSON matching the Meteor plan schema (scenarios, steps, think times, load shape, pass criteria) through Spring AI structured output. Java validates it against the schema, drops any host that isn't verified, clamps load to the caps, and only then builds the JMeter test.
-2. **Run report.** Java first computes the facts: where p95 latency bends upward as users grow, error spikes and their codes, the slowest endpoints, and whether the pass criteria held. The model gets only those facts and writes a one-line verdict, what happened, likely causes and fixes to try, each tied to a fact. A check after the reply confirms every number it quotes appears in the facts; if one doesn't, the report is regenerated or shown without that line.
-3. **Explain a `.jmx`.** Input: a summary of the `.jmx` tree (thread groups, samplers, timers, assertions). Output: a plain-language description, plus warnings such as "no think time, so this is harsher than real users".
+| Feature | Endpoint | What the model sees | What Java checks |
+| --- | --- | --- | --- |
+| Plan drafting | `POST /api/v1/ai/plan-drafts` | A redacted outline of the OpenAPI spec (servers, methods, paths, summaries, required query names) and the goal | The reply parses as a Meteor plan, every URL starts with the base URL, and the load comes from the user's numbers, capped at 500 users |
+| Run report | `POST /api/v1/runs/{id}/report` | Facts computed by `RunAnalysis`: totals, busiest requests, the latency knee, error spikes, pass rules | Every number in the reply appears in the facts; otherwise one retry, then a written template |
+| Explain a `.jmx` | `POST /api/v1/plans/{id}/explanation` | A redacted outline of the file's elements and the safety findings, never the raw XML | Nothing from the reply is run or saved as a test |
 
-**Prompts** are stored as versioned templates in the repo:
+**How a slowdown is found:** `RunAnalysis` smooths p95 over five seconds, takes the first fifth of the run as the baseline, and marks the knee where p95 stays above twice the baseline (and at least 200 ms higher) for five seconds. Error spikes are stretches of three seconds or more above 5% errors. Each finding carries the number of virtual users running at that moment.
 
-- System part: the role ("performance engineer explaining to a developer"), the output schema, and limits ("only use the numbers given; say 'not enough data' when unsure").
-- User part: the trimmed spec or the facts JSON, wrapped in clear delimiters and marked as data, so text inside a spec can't steer the model.
+**Prompts** live next to the code that uses them, with a version string that is part of the cache key. The system part sets the role, the output format and the limits ("use only numbers that appear in the facts"); the user part carries the outline or facts as data.
 
-**Protecting user data before any prompt:** headers named Authorization or Cookie, or containing token, key or secret, and query values with those names, are replaced with placeholders. Request bodies are cut to their field names and types.
+**Protecting user data before any prompt:** `Redactor` replaces values, never names: authorization schemes, JWTs, well-known key formats, JSON and YAML fields named like tokens, keys, secrets or passwords, matching query parameters, JMeter header and argument values, passwords in URLs, private key blocks and email addresses.
 
 **Staying within free limits:**
 
-- Primary model: Google Gemini through Spring AI's Google GenAI support. Fallback: Groq through Spring AI's OpenAI-compatible client.
-- Each user gets a small daily AI allowance (starting at 10 calls), results are cached by input hash, and both providers sit behind a Resilience4j circuit breaker. When both are out, the button explains it and the rest of Meteor still works.
+- Gemini is tried first and Groq takes over when it fails. Both speak the OpenAI chat API, so one Spring AI client covers both. A provider is used only when its key is set in the host environment.
+- Each user gets 20 AI requests a day and the server 200, reset at midnight UTC. Reports and explanations are stored by a hash of their input, so asking again is free.
+- A Resilience4j circuit breaker per provider skips a failing provider for two minutes. With AI off or used up, reports and explanations fall back to written templates and the rest of Meteor keeps working.
 
 ## Ownership checks and abuse safety
 
@@ -429,13 +431,13 @@ flowchart LR
 
 **Phase 6: AI**
 
-- [ ] Spring AI with Gemini and Groq fallback
-- [ ] Redact secrets from specs and headers before prompts
-- [ ] Draft load plans from OpenAPI specs
-- [ ] Detect latency knee points and error spikes
-- [ ] Plain-language run reports with number checks
-- [ ] Explain uploaded `.jmx` files
-- [ ] Daily AI allowance and circuit breaker
+- [x] Spring AI with Gemini and Groq fallback
+- [x] Redact secrets from specs and headers before prompts
+- [x] Draft load plans from OpenAPI specs
+- [x] Detect latency knee points and error spikes
+- [x] Plain-language run reports with number checks
+- [x] Explain uploaded `.jmx` files
+- [x] Daily AI allowance and circuit breaker
 
 **Phase 7: web app**
 
