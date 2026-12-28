@@ -381,7 +381,7 @@ flowchart LR
 - [x] `build: set up Maven multi-module project on Java 21 and Spring Boot 4`
 - [x] `ci: add build and test workflow`
 - [x] `ci: enable CodeQL, Dependabot and secret scanning checks`
-- [ ] `docs: add README, CONTRIBUTING and SECURITY policy`
+- [x] `docs: add README, CONTRIBUTING and SECURITY policy`
 
 **Phase 1: core library**
 
