@@ -37,6 +37,16 @@
                     <groupId>org.apache.logging.log4j</groupId>
                     <artifactId>log4j-slf4j-impl</artifactId>
                 </exclusion>
+                <!-- Tika only turns PDF and Office responses into text for the desktop app's viewers. Meteor never
+                     uses it, and the 1.x line JMeter brings has critical, unpatched parser flaws. -->
+                <exclusion>
+                    <groupId>org.apache.tika</groupId>
+                    <artifactId>tika-core</artifactId>
+                </exclusion>
+                <exclusion>
+                    <groupId>org.apache.tika</groupId>
+                    <artifactId>tika-parsers</artifactId>
+                </exclusion>
             </exclusions>
         </dependency>
         <dependency>
