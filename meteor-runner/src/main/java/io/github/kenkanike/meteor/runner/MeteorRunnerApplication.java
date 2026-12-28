@@ -10,6 +10,6 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 public class MeteorRunnerApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(MeteorRunnerApplication.class, args);
+        System.exit(SpringApplication.exit(SpringApplication.run(MeteorRunnerApplication.class, args)));
     }
 }

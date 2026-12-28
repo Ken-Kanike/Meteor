@@ -3,3 +3,12 @@ spring:
     name: meteor-runner
   main:
     web-application-type: none
+    banner-mode: off
+
+meteor:
+  version: '@project.version@'
+
+logging:
+  level:
+    root: WARN
+    io.github.kenkanike.meteor: INFO
