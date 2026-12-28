@@ -13,6 +13,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 
 /**
@@ -43,18 +44,21 @@ public class PlanDraftService {
             Do not add a "load" field; it is set separately.""";
 
     private final AiGateway ai;
+    private final AiAllowance allowance;
 
-    public PlanDraftService(AiGateway ai) {
+    public PlanDraftService(AiGateway ai, AiAllowance allowance) {
         this.ai = ai;
+        this.allowance = allowance;
     }
 
     /**
      * Drafts a plan.
      *
+     * @param userId the caller, charged one AI call per attempt
      * @param request what to test
      * @return the checked draft
      */
-    public Draft draft(DraftRequest request) {
+    public Draft draft(UUID userId, DraftRequest request) {
         OpenApiOutline outline = OpenApiOutline.parse(request.spec());
         String baseUrl = baseUrl(request, outline);
         LoadProfile load = load(request);
@@ -67,6 +71,10 @@ public class PlanDraftService {
         for (int attempt = 0; attempt < 2; attempt++) {
             String prompt = feedback == null ? user
                     : user + "\nYour previous answer was rejected: " + feedback + "\nReturn a corrected JSON object.";
+            if (!ai.available()) {
+                throw new AiUnavailableException("AI features are off on this server");
+            }
+            allowance.take(userId);
             AiGateway.AiAnswer answer = ai.ask(SYSTEM, prompt, true);
             try {
                 MeteorPlan plan = withLoad(PlanJson.read(stripFences(answer.text())), load);

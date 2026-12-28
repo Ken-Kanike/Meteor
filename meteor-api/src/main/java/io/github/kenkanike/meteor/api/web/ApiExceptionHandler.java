@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import io.github.kenkanike.meteor.api.ai.AiLimitException;
 import io.github.kenkanike.meteor.api.ai.AiUnavailableException;
 
 /**
@@ -21,6 +22,11 @@ public class ApiExceptionHandler {
     @ExceptionHandler({IllegalArgumentException.class, PlanValidationException.class})
     ProblemDetail badRequest(RuntimeException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    @ExceptionHandler(AiLimitException.class)
+    ProblemDetail aiLimit(AiLimitException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
     }
 
     @ExceptionHandler(AiUnavailableException.class)

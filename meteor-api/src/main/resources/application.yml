@@ -50,6 +50,7 @@ meteor:
   ai:
     timeout: 30s
     daily-calls-per-user: ${AI_DAILY_CALLS_PER_USER:20}
+    daily-calls-total: ${AI_DAILY_CALLS_TOTAL:200}
     gemini:
       api-key: ${GEMINI_API_KEY:}
       model: ${GEMINI_MODEL:gemini-2.5-flash}

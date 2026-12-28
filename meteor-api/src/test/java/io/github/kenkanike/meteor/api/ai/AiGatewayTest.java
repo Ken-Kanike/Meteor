@@ -63,6 +63,22 @@ class AiGatewayTest {
     }
 
     @Test
+    void skipsAProviderWhoseCircuitIsOpen() {
+        AiGateway gateway = gateway(true, true);
+        for (int i = 0; i < 3; i++) {
+            fake.reply("groq", "ok");
+            gateway.ask("s", "u", false);
+        }
+        int geminiCalls = (int) fake.paths.stream().filter(p -> p.startsWith("/gemini")).count();
+        fake.reply("groq", "ok");
+
+        gateway.ask("s", "u", false);
+
+        assertThat(gateway.states()).containsEntry("gemini", "OPEN");
+        assertThat(fake.paths.stream().filter(p -> p.startsWith("/gemini")).count()).isEqualTo(geminiCalls);
+    }
+
+    @Test
     void reportsWhenEveryProviderFails() {
         assertThatThrownBy(() -> gateway(true, true).ask("s", "u", false))
                 .isInstanceOf(AiUnavailableException.class)

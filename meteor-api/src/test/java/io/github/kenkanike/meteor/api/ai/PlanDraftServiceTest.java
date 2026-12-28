@@ -33,6 +33,8 @@ class PlanDraftServiceTest {
              "criteria": [{"metric": "P95_MS", "max": 800}], "load": {"users": 9999, "rampUpSeconds": 0, "holdSeconds": 99999}}
             """;
 
+    private static final java.util.UUID USER = java.util.UUID.randomUUID();
+
     private FakeAiServer fake;
     private PlanDraftService drafts;
 
@@ -42,7 +44,8 @@ class PlanDraftServiceTest {
         AiProperties properties = new AiProperties(
                 new AiProperties.Provider("test-key", "gemini-test", fake.baseUrl("gemini")),
                 new AiProperties.Provider("", "groq-test", fake.baseUrl("groq")), Duration.ofSeconds(5), 20);
-        drafts = new PlanDraftService(new AiGateway(new AiConfig().aiProviders(properties)));
+        drafts = new PlanDraftService(new AiGateway(new AiConfig().aiProviders(properties)),
+                new AiAllowance(properties, 200, java.time.Clock.systemUTC()));
     }
 
     @AfterEach
@@ -54,7 +57,7 @@ class PlanDraftServiceTest {
     void draftsAPlanAndSetsTheLoadFromTheRequestNotTheModel() {
         fake.reply("gemini", "```json\n" + GOOD + "\n```");
 
-        PlanDraftService.Draft draft = drafts.draft(new PlanDraftService.DraftRequest(SPEC, null,
+        PlanDraftService.Draft draft = drafts.draft(USER, new PlanDraftService.DraftRequest(SPEC, null,
                 "Shoppers browsing", 120, 30, 600));
 
         MeteorPlan plan = PlanJson.read(draft.plan());
@@ -69,7 +72,7 @@ class PlanDraftServiceTest {
     void sendsARedactedOutlineInsteadOfTheWholeSpec() {
         fake.reply("gemini", GOOD);
 
-        drafts.draft(new PlanDraftService.DraftRequest(SPEC, null, null, null, null, null));
+        drafts.draft(USER, new PlanDraftService.DraftRequest(SPEC, null, null, null, null, null));
 
         assertThat(fake.prompts.get(0)).contains("GET /products | List products").doesNotContain("live-key-value");
     }
@@ -79,7 +82,7 @@ class PlanDraftServiceTest {
         fake.reply("gemini", GOOD.replace("https://shop.example.com/api/products/42", "https://evil.example.org/x"));
         fake.reply("gemini", GOOD);
 
-        PlanDraftService.Draft draft = drafts.draft(new PlanDraftService.DraftRequest(SPEC, null, null, 10, 0, 60));
+        PlanDraftService.Draft draft = drafts.draft(USER, new PlanDraftService.DraftRequest(SPEC, null, null, 10, 0, 60));
 
         assertThat(PlanJson.read(draft.plan()).hosts()).containsExactly("shop.example.com");
         assertThat(fake.prompts.get(1)).contains("previous answer was rejected");
@@ -90,18 +93,18 @@ class PlanDraftServiceTest {
         fake.reply("gemini", "not json");
         fake.reply("gemini", "{}");
 
-        assertThatThrownBy(() -> drafts.draft(new PlanDraftService.DraftRequest(SPEC, null, null, 10, 0, 60)))
+        assertThatThrownBy(() -> drafts.draft(USER, new PlanDraftService.DraftRequest(SPEC, null, null, 10, 0, 60)))
                 .hasMessageContaining("could not write a valid plan");
     }
 
     @Test
     void capsUsersAtTheHostedLimitAndNeedsAnAbsoluteBaseUrl() {
         fake.reply("gemini", GOOD);
-        PlanDraftService.Draft draft = drafts.draft(new PlanDraftService.DraftRequest(SPEC, null, null, 5000, 0, 60));
+        PlanDraftService.Draft draft = drafts.draft(USER, new PlanDraftService.DraftRequest(SPEC, null, null, 5000, 0, 60));
         assertThat(PlanJson.read(draft.plan()).load().users()).isEqualTo(500);
 
         String noServers = SPEC.replace("servers: [{url: \"https://shop.example.com/api\"}]\n", "");
-        assertThatThrownBy(() -> drafts.draft(new PlanDraftService.DraftRequest(noServers, null, null, 1, 0, 60)))
+        assertThatThrownBy(() -> drafts.draft(USER, new PlanDraftService.DraftRequest(noServers, null, null, 1, 0, 60)))
                 .hasMessageContaining("base URL");
     }
 }

@@ -16,16 +16,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class AiController {
 
     private final AiGateway ai;
+    private final AiAllowance allowance;
     private final PlanDraftService drafts;
 
-    public AiController(AiGateway ai, PlanDraftService drafts) {
+    public AiController(AiGateway ai, AiAllowance allowance, PlanDraftService drafts) {
         this.ai = ai;
+        this.allowance = allowance;
         this.drafts = drafts;
     }
 
     @GetMapping("/status")
-    public Status status() {
-        return new Status(ai.available());
+    public Status status(@AuthenticationPrincipal MeteorPrincipal me) {
+        return new Status(ai.available(), allowance.remaining(me.userId()), ai.states());
     }
 
     /**
@@ -38,9 +40,16 @@ public class AiController {
     @PostMapping("/plan-drafts")
     public PlanDraftService.Draft draft(@AuthenticationPrincipal MeteorPrincipal me,
                                         @RequestBody PlanDraftService.DraftRequest request) {
-        return drafts.draft(request);
+        return drafts.draft(me.userId(), request);
     }
 
-    public record Status(boolean available) {
+    /**
+     * Whether AI features work right now.
+     *
+     * @param available whether any provider is set up
+     * @param remainingToday the caller's AI requests left today
+     * @param providers each provider's circuit state
+     */
+    public record Status(boolean available, int remainingToday, java.util.Map<String, String> providers) {
     }
 }

@@ -1,6 +1,12 @@
 package io.github.kenkanike.meteor.api.ai;
 
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.messages.SystemMessage;
@@ -20,10 +26,32 @@ public class AiGateway {
 
     private static final Logger LOG = LoggerFactory.getLogger(AiGateway.class);
 
+    /** After half of the last six calls fail, a provider is skipped for two minutes. */
+    static final CircuitBreakerConfig BREAKER = CircuitBreakerConfig.custom()
+            .slidingWindowSize(6)
+            .minimumNumberOfCalls(3)
+            .failureRateThreshold(50)
+            .waitDurationInOpenState(Duration.ofMinutes(2))
+            .permittedNumberOfCallsInHalfOpenState(1)
+            .build();
+
     private final List<AiProvider> providers;
+    private final Map<String, CircuitBreaker> breakers = new LinkedHashMap<>();
 
     public AiGateway(List<AiProvider> providers) {
         this.providers = providers;
+        providers.forEach(p -> breakers.put(p.name(), CircuitBreaker.of("ai-" + p.name(), BREAKER)));
+    }
+
+    /**
+     * Each provider's breaker state, such as CLOSED or OPEN, for the status endpoint.
+     *
+     * @return state by provider name
+     */
+    public Map<String, String> states() {
+        Map<String, String> out = new LinkedHashMap<>();
+        breakers.forEach((name, b) -> out.put(name, b.getState().name()));
+        return out;
     }
 
     public boolean available() {
@@ -43,23 +71,28 @@ public class AiGateway {
         if (providers.isEmpty()) {
             throw new AiUnavailableException("AI features are off on this server");
         }
-        RuntimeException last = null;
         for (AiProvider provider : providers) {
+            CircuitBreaker breaker = breakers.get(provider.name());
             try {
-                Prompt prompt = new Prompt(List.of(new SystemMessage(system), new UserMessage(user)),
-                        options(provider.model(), json));
-                ChatResponse response = provider.chat().call(prompt);
-                String text = response.getResult() == null ? null : response.getResult().getOutput().getText();
-                if (text == null || text.isBlank()) {
-                    throw new IllegalStateException("empty answer");
-                }
-                return new AiAnswer(text.strip(), provider.name(), provider.model());
+                return breaker.executeSupplier(() -> call(provider, system, user, json));
+            } catch (CallNotPermittedException e) {
+                LOG.info("Skipping AI provider {} while its circuit is open", provider.name());
             } catch (RuntimeException e) {
                 LOG.warn("AI provider {} failed: {}", provider.name(), e.getClass().getSimpleName());
-                last = e;
             }
         }
         throw new AiUnavailableException("the AI providers could not answer just now");
+    }
+
+    private static AiAnswer call(AiProvider provider, String system, String user, boolean json) {
+        Prompt prompt = new Prompt(List.of(new SystemMessage(system), new UserMessage(user)),
+                options(provider.model(), json));
+        ChatResponse response = provider.chat().call(prompt);
+        String text = response.getResult() == null ? null : response.getResult().getOutput().getText();
+        if (text == null || text.isBlank()) {
+            throw new IllegalStateException("empty answer");
+        }
+        return new AiAnswer(text.strip(), provider.name(), provider.model());
     }
 
     /** Per-call options replace the defaults, so the model and temperature are set again here. */

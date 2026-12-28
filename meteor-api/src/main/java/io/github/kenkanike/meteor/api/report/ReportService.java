@@ -1,6 +1,8 @@
 package io.github.kenkanike.meteor.api.report;
 
+import io.github.kenkanike.meteor.api.ai.AiAllowance;
 import io.github.kenkanike.meteor.api.ai.AiGateway;
+import io.github.kenkanike.meteor.api.ai.AiLimitException;
 import io.github.kenkanike.meteor.api.ai.AiUnavailableException;
 import io.github.kenkanike.meteor.api.metric.RunMetricStore;
 import io.github.kenkanike.meteor.api.plan.PlanService;
@@ -27,7 +29,8 @@ import tools.jackson.databind.json.JsonMapper;
  * Writes a plain-language report for a finished run.
  *
  * <p>The findings come from {@link RunAnalysis}; the AI only puts them into words and suggests what to try. If the
- * AI quotes a number that is not in the facts it gets one more try, and after that, or when AI is off, a written
+ * AI quotes a number that is not in the facts it gets one more try, and after that, when AI is off or when the
+ * daily allowance is used up, a written
  * template is used instead. Reports are stored by the hash of their facts, so asking again costs nothing.
  */
 @Service
@@ -56,15 +59,17 @@ public class ReportService {
     private final RunMetricStore metrics;
     private final AiReportRepository reports;
     private final AiGateway ai;
+    private final AiAllowance allowance;
     private final Clock clock;
 
     public ReportService(RunService runs, PlanService plans, RunMetricStore metrics, AiReportRepository reports,
-                         AiGateway ai, Clock clock) {
+                         AiGateway ai, AiAllowance allowance, Clock clock) {
         this.runs = runs;
         this.plans = plans;
         this.metrics = metrics;
         this.reports = reports;
         this.ai = ai;
+        this.allowance = allowance;
         this.clock = clock;
     }
 
@@ -86,7 +91,7 @@ public class ReportService {
         // The run id is part of the key: two runs with the same numbers still get their own reports.
         String hash = ContentHash.of(PROMPT_VERSION + "\n" + runId + "\n" + factsJson);
         return reports.findFirstByKindAndInputHash(AiReport.Kind.RUN_REPORT, hash)
-                .orElseGet(() -> reports.save(write(run, facts, factsJson, hash)));
+                .orElseGet(() -> reports.save(write(userId, run, facts, factsJson, hash)));
     }
 
     /**
@@ -134,12 +139,13 @@ public class ReportService {
         }).toList();
     }
 
-    private AiReport write(Run run, RunFacts facts, String factsJson, String hash) {
+    private AiReport write(UUID userId, Run run, RunFacts facts, String factsJson, String hash) {
         Instant now = Instant.now(clock);
         if (ai.available()) {
             try {
                 String prompt = "Facts:\n" + factsJson;
                 for (int attempt = 0; attempt < 2; attempt++) {
+                    allowance.take(userId);
                     AiGateway.AiAnswer answer = ai.ask(SYSTEM, prompt, false);
                     List<String> unknown = NumberCheck.unknownNumbers(answer.text(), facts.numbers());
                     if (unknown.isEmpty()) {
@@ -149,7 +155,7 @@ public class ReportService {
                     prompt = "Facts:\n" + factsJson + "\n\nYour last report used numbers that are not in the facts: "
                             + String.join(", ", unknown) + ". Rewrite it using only numbers from the facts.";
                 }
-            } catch (AiUnavailableException e) {
+            } catch (AiUnavailableException | AiLimitException e) {
                 // Fall through to the written template.
             }
         }

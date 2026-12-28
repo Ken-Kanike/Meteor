@@ -1,6 +1,8 @@
 package io.github.kenkanike.meteor.api.report;
 
+import io.github.kenkanike.meteor.api.ai.AiAllowance;
 import io.github.kenkanike.meteor.api.ai.AiGateway;
+import io.github.kenkanike.meteor.api.ai.AiLimitException;
 import io.github.kenkanike.meteor.api.ai.AiUnavailableException;
 import io.github.kenkanike.meteor.api.plan.PlanService;
 import io.github.kenkanike.meteor.api.plan.StoredPlan;
@@ -37,12 +39,14 @@ public class JmxExplainService {
     private final PlanService plans;
     private final AiReportRepository reports;
     private final AiGateway ai;
+    private final AiAllowance allowance;
     private final Clock clock;
 
-    public JmxExplainService(PlanService plans, AiReportRepository reports, AiGateway ai, Clock clock) {
+    public JmxExplainService(PlanService plans, AiReportRepository reports, AiGateway ai, AiAllowance allowance, Clock clock) {
         this.plans = plans;
         this.reports = reports;
         this.ai = ai;
+        this.allowance = allowance;
         this.clock = clock;
     }
 
@@ -68,17 +72,18 @@ public class JmxExplainService {
                 + "Outline:\n" + outline;
         String hash = ContentHash.of(PROMPT_VERSION + "\n" + planId + "\n" + facts);
         return reports.findFirstByKindAndInputHash(AiReport.Kind.JMX_EXPLANATION, hash)
-                .orElseGet(() -> reports.save(write(planId, facts, report, hash)));
+                .orElseGet(() -> reports.save(write(userId, planId, facts, report, hash)));
     }
 
-    private AiReport write(UUID planId, String facts, JmxReport report, String hash) {
+    private AiReport write(UUID userId, UUID planId, String facts, JmxReport report, String hash) {
         Instant now = Instant.now(clock);
         if (ai.available()) {
             try {
+                allowance.take(userId);
                 AiGateway.AiAnswer answer = ai.ask(SYSTEM, facts, false);
                 return new AiReport(null, planId, AiReport.Kind.JMX_EXPLANATION, answer.model(), hash, facts,
                         answer.text(), now);
-            } catch (AiUnavailableException e) {
+            } catch (AiUnavailableException | AiLimitException e) {
                 // Fall through to the written summary.
             }
         }
