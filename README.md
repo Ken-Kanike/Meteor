@@ -451,11 +451,11 @@ flowchart LR
 
 **Phase 8: observability and operations**
 
-- [ ] Micrometer metrics, Prometheus endpoint and OpenTelemetry traces
-- [ ] JSON logs with correlation ids
-- [ ] Prometheus and Grafana dashboards in Compose
-- [ ] Helm chart with kind smoke test in CI
-- [ ] Jenkinsfile, Trivy scan and ZAP baseline
+- [x] Micrometer metrics, Prometheus endpoint and OpenTelemetry traces
+- [x] JSON logs with correlation ids
+- [x] Prometheus and Grafana dashboards in Compose
+- [x] Helm chart with kind smoke test in CI
+- [x] Jenkinsfile, Trivy scan and ZAP baseline
 
 **Phase 9: launch**
 
@@ -552,6 +552,38 @@ docker compose up --build
 ```
 
 Open http://localhost:8000. The Spring Cloud Gateway there sends api and sign-in paths to the api, adds an `X-Request-Id` to every request, and serves the web app from `METEOR_WEB_URI` (by default an Angular dev server on port 4200). After pairing a runner, put its token in `.env` as `METEOR_RUNNER_TOKEN` and start it with `docker compose --profile runner up runner`. Postgres and Kafka listen on localhost only.
+
+## Observability
+
+- **Metrics:** Micrometer records HTTP latency histograms, JVM, connection pool and Meteor's own counters (`meteor_runs_status_total`, `meteor_metric_rows_total`, `meteor_ai_calls_total`). Set `METRICS_ENDPOINTS=health,prometheus` to expose `/actuator/prometheus`; Compose and the Helm chart do, the hosted service doesn't.
+- **Dashboards:** `docker compose --profile observability up` adds Prometheus and Grafana on http://localhost:3000 with the Meteor api dashboard.
+- **Traces:** OpenTelemetry traces are sampled at 10% (`TRACING_SAMPLE_RATE`) and sent when `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT` points to a collector.
+- **Logs:** container images log JSON in Elastic Common Schema. Every line carries the request id (`X-Request-Id`, set by the gateway or the api) and the trace and span ids.
+
+## Running on Kubernetes
+
+```bash
+kubectl create secret generic meteor-secrets \
+  --from-literal=SPRING_DATASOURCE_PASSWORD=... \
+  --from-literal=GITHUB_CLIENT_ID=... --from-literal=GITHUB_CLIENT_SECRET=...
+helm install meteor deploy/helm/meteor
+kubectl port-forward svc/meteor-gateway 8000:8000
+```
+
+The chart runs the gateway, api and web app as non-root with read-only filesystems, plus an optional single Postgres for trying it out (`postgres.enabled=false` and `postgres.url` to use your own). Secrets come only from the Secret you create. CI installs the chart on a kind cluster and checks it through the gateway on every chart change.
+
+## Continuous integration
+
+| Workflow | What it checks |
+| --- | --- |
+| CI | Maven build with unit and Testcontainers tests, PIT mutation tests on the core, web unit tests, production build and Playwright journeys |
+| CodeQL | Static analysis of the Java code |
+| Secret scan | gitleaks over the full history |
+| Security scans | Trivy on dependencies, secrets, config and images; OWASP ZAP scan of the api from its OpenAPI document |
+| Images | Builds all four images; pushes them to GitHub Container Registry on version tags |
+| Kubernetes | Installs the Helm chart on kind and smoke tests it |
+
+`Jenkinsfile` runs the same stages for teams that use Jenkins.
 
 ## Connecting a runner to the hosted service
 
