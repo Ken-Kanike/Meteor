@@ -1,0 +1,5 @@
+spring:
+  application:
+    name: meteor-runner
+  main:
+    web-application-type: none
