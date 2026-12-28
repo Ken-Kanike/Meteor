@@ -9,6 +9,7 @@ COPY meteor-core/pom.xml meteor-core/
 COPY meteor-runner/pom.xml meteor-runner/
 COPY meteor-api/pom.xml meteor-api/
 COPY meteor-gateway/pom.xml meteor-gateway/
+COPY meteor-demo-target/pom.xml meteor-demo-target/
 RUN ./mvnw -B -ntp -q -pl meteor-gateway -am dependency:go-offline
 COPY meteor-gateway/src meteor-gateway/src
 RUN ./mvnw -B -ntp -q -pl meteor-gateway -am -DskipTests package \

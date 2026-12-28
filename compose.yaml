@@ -6,7 +6,8 @@
 # Open http://localhost:8000, the gateway, which sends api paths to the api and the rest to the web app. To start a runner, pair one in the web app, put its token in .env as
 # METEOR_RUNNER_TOKEN, then run: docker compose --profile runner up runner
 #
-# Add Prometheus and Grafana with: docker compose --profile observability up
+# Add the demo shop to test against with: docker compose --profile demo up (http://localhost:9000, spec at
+# /openapi.yaml). Add Prometheus and Grafana with: docker compose --profile observability up
 # Grafana is then on http://localhost:3000 with the Meteor api dashboard (sign in as admin, password from
 # GRAFANA_ADMIN_PASSWORD).
 #
@@ -107,6 +108,16 @@ services:
       - --private-network
       - --metrics=kafka
       - --kafka-bootstrap=kafka:9092
+
+  demo-target:
+    profiles: ["demo"]
+    build:
+      context: .
+      dockerfile: meteor-demo-target/Dockerfile
+    environment:
+      DEMO_CHALLENGE: ${DEMO_CHALLENGE:-}
+    ports:
+      - "127.0.0.1:9000:9000"
 
   prometheus:
     profiles: ["observability"]

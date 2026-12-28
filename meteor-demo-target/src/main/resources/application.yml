@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: meteor-demo-target
+  threads:
+    virtual:
+      enabled: true
+  main:
+    banner-mode: off
+
+server:
+  port: ${PORT:9000}
+  forward-headers-strategy: framework
+
+demo:
+  pool-size: ${DEMO_POOL_SIZE:8}
+  query-millis: ${DEMO_QUERY_MILLIS:40}
+  max-wait-millis: 2000
+  checkout-queue-limit: 20
+  challenge: ${DEMO_CHALLENGE:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

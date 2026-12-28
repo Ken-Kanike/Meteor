@@ -32,6 +32,7 @@
         <module>meteor-runner</module>
         <module>meteor-api</module>
         <module>meteor-gateway</module>
+        <module>meteor-demo-target</module>
     </modules>
 
     <properties>

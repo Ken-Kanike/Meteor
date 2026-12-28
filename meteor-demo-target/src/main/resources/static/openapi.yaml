@@ -1,0 +1,35 @@
+openapi: 3.0.3
+info:
+  title: Meteor demo shop
+  description: A small shop api for trying Meteor. It slows down past about eight requests at once.
+  version: 0.1.0
+servers:
+  - url: http://localhost:9000
+paths:
+  /products:
+    get:
+      summary: List products
+      responses:
+        '200': { description: All products }
+  /products/{id}:
+    get:
+      summary: Get one product
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1, maximum: 50 } }
+      responses:
+        '200': { description: The product }
+        '404': { description: No such product }
+  /checkout:
+    post:
+      summary: Place an order
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                productId: { type: integer }
+                quantity: { type: integer }
+      responses:
+        '200': { description: Ordered }
+        '503': { description: Too busy }

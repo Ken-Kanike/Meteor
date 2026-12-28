@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        module: [meteor-runner, meteor-api, meteor-gateway, meteor-web]
+        module: [meteor-runner, meteor-api, meteor-gateway, meteor-web, meteor-demo-target]
     timeout-minutes: 30
     permissions:
       contents: read
