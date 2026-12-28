@@ -44,6 +44,12 @@ meteor:
   version: '@project.version@'
   web-origin: ${METEOR_WEB_ORIGIN:http://localhost:4200}
 
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
 management:
   endpoints:
     web:

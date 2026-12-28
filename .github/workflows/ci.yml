@@ -31,6 +31,13 @@ jobs:
       - name: Build and run tests
         run: ./mvnw -B -ntp verify
 
+      - name: Keep the OpenAPI contracts
+        uses: actions/upload-artifact@v7
+        with:
+          name: openapi
+          path: meteor-api/target/openapi/
+          retention-days: 30
+
       - name: Keep test reports
         if: failure()
         uses: actions/upload-artifact@v7
