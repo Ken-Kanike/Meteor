@@ -21,12 +21,13 @@ LABEL org.opencontainers.image.title="Meteor runner" \
       org.opencontainers.image.description="Runs Meteor load tests for Apache JMeter on your own machine" \
       org.opencontainers.image.source="https://github.com/Ken-Kanike/Meteor" \
       org.opencontainers.image.licenses="MIT"
-RUN groupadd --system meteor && useradd --system --gid meteor --home-dir /work meteor \
+RUN groupadd --system --gid 10001 meteor && useradd --system --uid 10001 --gid meteor --home-dir /work meteor \
     && mkdir -p /work && chown meteor:meteor /work
 WORKDIR /work
 COPY --from=build /src/meteor-runner.jar /opt/meteor/meteor-runner.jar
 COPY LICENSE NOTICE /opt/meteor/
-USER meteor
+# A numeric user lets Kubernetes confirm the container runs as non-root.
+USER 10001
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75"
 ENTRYPOINT ["java", "-jar", "/opt/meteor/meteor-runner.jar"]
 CMD ["--help"]

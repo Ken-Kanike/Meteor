@@ -66,7 +66,7 @@ pipeline {
             steps {
                 sh '''
                     docker run --rm -v "$PWD:/src:ro" "$TRIVY_IMAGE" fs --scanners vuln,secret,misconfig \
-                      --severity HIGH,CRITICAL --ignore-unfixed --skip-dirs /src/meteor-web/node_modules --exit-code 1 /src
+                      --severity HIGH,CRITICAL --ignore-unfixed --skip-dirs /src/meteor-web/node_modules --skip-files '**/pom.xml' --exit-code 1 /src
                     for module in $MODULES; do
                       docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" image \
                         --severity CRITICAL --ignore-unfixed --exit-code 1 "meteor/$module:$BUILD_NUMBER"

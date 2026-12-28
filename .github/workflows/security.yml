@@ -23,21 +23,23 @@ jobs:
       - name: Check out code
         uses: actions/checkout@v7
 
+      # Java dependencies are scanned inside the built images below, where they are fully resolved; reading the
+      # poms here would make Trivy fetch every imported BOM from Maven Central and hit its rate limit.
       - name: Scan the repository
         run: |
           docker run --rm -v "$PWD:/src:ro" -v trivy-cache:/root/.cache "$TRIVY" fs \
             --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --ignore-unfixed \
-            --skip-dirs /src/meteor-web/node_modules --exit-code 1 /src
+            --skip-dirs /src/meteor-web/node_modules --skip-files '**/pom.xml' --exit-code 1 /src
 
       - name: Build images
         run: |
-          for module in meteor-api meteor-runner meteor-gateway meteor-web; do
+          for module in meteor-api meteor-runner meteor-gateway meteor-web meteor-demo-target; do
             docker build -q -f "$module/Dockerfile" -t "meteor/$module:scan" .
           done
 
       - name: Scan the images
         run: |
-          for module in meteor-api meteor-runner meteor-gateway meteor-web; do
+          for module in meteor-api meteor-runner meteor-gateway meteor-web meteor-demo-target; do
             docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache "$TRIVY" image \
               --severity CRITICAL --ignore-unfixed --exit-code 1 "meteor/$module:scan"
           done

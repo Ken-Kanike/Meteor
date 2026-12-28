@@ -21,14 +21,15 @@ LABEL org.opencontainers.image.title="Meteor demo target" \
       org.opencontainers.image.description="A demo shop api that slows down under load, for trying Meteor" \
       org.opencontainers.image.source="https://github.com/Ken-Kanike/Meteor" \
       org.opencontainers.image.licenses="MIT"
-RUN groupadd --system meteor && useradd --system --gid meteor --no-create-home meteor
+RUN groupadd --system --gid 10001 meteor && useradd --system --uid 10001 --gid meteor --no-create-home meteor
 WORKDIR /app
 COPY --from=build /src/layers/dependencies/ ./
 COPY --from=build /src/layers/spring-boot-loader/ ./
 COPY --from=build /src/layers/snapshot-dependencies/ ./
 COPY --from=build /src/layers/application/ ./
 COPY LICENSE NOTICE /app/
-USER meteor
+# A numeric user lets Kubernetes confirm the container runs as non-root.
+USER 10001
 EXPOSE 9000
 # Sized for a 512 MB free instance: a small heap, few threads, virtual threads for request handling.
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k -XX:ReservedCodeCacheSize=64m" \
