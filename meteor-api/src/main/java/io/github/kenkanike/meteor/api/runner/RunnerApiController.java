@@ -1,9 +1,12 @@
 package io.github.kenkanike.meteor.api.runner;
 
+import io.github.kenkanike.meteor.api.metric.MetricService;
 import io.github.kenkanike.meteor.api.run.RunJob;
 import io.github.kenkanike.meteor.api.run.RunService;
 import io.github.kenkanike.meteor.api.security.RunnerAuthentication;
+import io.github.kenkanike.meteor.core.metrics.SecondMetrics;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,10 +26,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class RunnerApiController {
 
     private final RunService runs;
+    private final MetricService metrics;
     private final Duration longPoll;
 
-    public RunnerApiController(RunService runs, @Value("${meteor.runner.long-poll:25s}") Duration longPoll) {
+    public RunnerApiController(RunService runs, MetricService metrics,
+                               @Value("${meteor.runner.long-poll:25s}") Duration longPoll) {
         this.runs = runs;
+        this.metrics = metrics;
         this.longPoll = longPoll;
     }
 
@@ -59,6 +65,21 @@ public class RunnerApiController {
     public StatusAnswer status(RunnerAuthentication runner, @PathVariable UUID id,
                                @RequestBody RunService.StatusReport report) {
         runs.report(runner.runnerId(), id, report);
+        return new StatusAnswer(runs.shouldStop(runner.runnerId(), id));
+    }
+
+    /**
+     * Takes a batch of per-second rows. The answer says whether the run should stop.
+     *
+     * @param runner the calling runner
+     * @param id the run
+     * @param rows rows for one or more seconds
+     * @return whether to stop
+     */
+    @PostMapping("/runs/{id}/metrics")
+    public StatusAnswer metrics(RunnerAuthentication runner, @PathVariable UUID id,
+                                @RequestBody List<SecondMetrics> rows) {
+        metrics.ingest(runner.runnerId(), id, rows);
         return new StatusAnswer(runs.shouldStop(runner.runnerId(), id));
     }
 
