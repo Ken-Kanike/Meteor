@@ -41,9 +41,10 @@ export class RunDetailPage implements OnInit {
     this.api.run(this.id()).subscribe({
       next: (run) => {
         this.run.set(run);
-        this.api.metrics(run.id).subscribe((rows) => this.rows.update((now) => [...rows, ...now]));
         if (ACTIVE_STATUSES.includes(run.status)) {
           this.follow();
+        } else {
+          this.loadHistory();
         }
       },
       error: (e) => this.error.set(problemText(e)),
@@ -57,12 +58,19 @@ export class RunDetailPage implements OnInit {
     });
   }
 
+  /** Loads stored seconds; toSeries keeps one copy per second, so overlap with live rows is harmless. */
+  private loadHistory(): void {
+    this.api.metrics(this.id()).subscribe((rows) => this.rows.update((now) => [...rows, ...now]));
+  }
+
   private follow(): void {
     this.live
       .open(this.api.liveUrl(this.id()))
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((event) => {
-        if (event.type === 'metrics') {
+        if (event.type === 'open') {
+          this.loadHistory();
+        } else if (event.type === 'metrics') {
           this.rows.update((now) => [...now, ...event.rows]);
         } else {
           this.run.update((run) => (run ? { ...run, status: event.status, stopReason: event.stopReason } : run));

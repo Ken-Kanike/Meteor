@@ -4,6 +4,7 @@ import { RunStatus, SecondMetrics } from '../../core/models';
 
 /** One message from a run's live stream. */
 export type LiveEvent =
+  | { type: 'open' }
   | { type: 'status'; status: RunStatus; stopReason: string | null }
   | { type: 'metrics'; rows: SecondMetrics[] };
 
@@ -17,6 +18,9 @@ export class LiveStream {
   open(url: string): Observable<LiveEvent> {
     return new Observable<LiveEvent>((subscriber) => {
       const source = new EventSource(url);
+      // Proxies may close long streams; the browser reconnects by itself, and each (re)connection is reported so
+      // the page can fill in any seconds it missed.
+      source.addEventListener('open', () => this.zone.run(() => subscriber.next({ type: 'open' })));
       source.addEventListener('status', (e) => {
         const data = JSON.parse((e as MessageEvent).data) as { status: RunStatus; stopReason: string | null };
         this.zone.run(() => subscriber.next({ type: 'status', ...data }));
