@@ -38,6 +38,7 @@
         <maven.compiler.release>21</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <jmeter.version>5.6.3</jmeter.version>
+        <commons-io.version>2.22.0</commons-io.version>
         <archunit.version>1.5.1</archunit.version>
         <hdrhistogram.version>2.2.2</hdrhistogram.version>
         <springdoc.version>3.3.1</springdoc.version>
@@ -48,6 +49,12 @@
 
     <dependencyManagement>
         <dependencies>
+            <!-- JMeter brings an older commons-io than commons-compress needs. -->
+            <dependency>
+                <groupId>commons-io</groupId>
+                <artifactId>commons-io</artifactId>
+                <version>${commons-io.version}</version>
+            </dependency>
             <dependency>
                 <groupId>io.github.kenkanike.meteor</groupId>
                 <artifactId>meteor-core</artifactId>
