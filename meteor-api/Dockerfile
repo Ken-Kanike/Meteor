@@ -31,6 +31,8 @@ COPY LICENSE NOTICE /app/
 USER meteor
 EXPOSE 8080
 # Sized for a 512 MB free instance: a small heap, few threads, virtual threads for request handling.
-ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k -XX:ReservedCodeCacheSize=64m"
+# Logs are JSON in Elastic Common Schema, with request, trace and span ids, ready for Kibana or Loki.
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k -XX:ReservedCodeCacheSize=64m" \
+    LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs
 HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD ["sh", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080"]
 ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
