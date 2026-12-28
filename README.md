@@ -441,13 +441,13 @@ flowchart LR
 
 **Phase 7: web app**
 
-- [ ] Angular app with routing and Material
-- [ ] Sign-in and dashboard
-- [ ] Host verification screens
-- [ ] Plan builder with AI draft and `.jmx` upload
-- [ ] Live run view with charts
-- [ ] Run report view
-- [ ] Playwright end-to-end tests
+- [x] Angular app with routing and Material
+- [x] Sign-in and dashboard
+- [x] Host verification screens
+- [x] Plan builder with AI draft and `.jmx` upload
+- [x] Live run view with charts
+- [x] Run report view
+- [x] Playwright end-to-end tests
 
 **Phase 8: observability and operations**
 
@@ -531,6 +531,16 @@ docker run --rm -v "$PWD:/work" meteor-runner run --plan=/work/my-plan.json --co
 ```
 
 `--confirm-ownership` states that you own, or have permission to test, every host the plan calls. Add `--allow-scripts` to run a `.jmx` file that contains script elements. The command prints a table per request and exits with `1` when a pass rule fails or the run is stopped for errors.
+
+## Running the web app
+
+```bash
+cd meteor-web
+npm ci
+npm start          # http://localhost:4200, with api calls sent to the api on :8080
+npm test           # unit tests (Vitest)
+npm run e2e        # end-to-end tests in Chromium against a mocked api
+```
 
 ## Running the full local stack
 
