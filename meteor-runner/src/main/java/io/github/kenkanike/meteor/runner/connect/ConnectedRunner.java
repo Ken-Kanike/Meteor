@@ -22,6 +22,7 @@ public class ConnectedRunner {
     private static final Duration MAX_BACKOFF = Duration.ofMinutes(2);
 
     private final ApiClient api;
+    private final MetricsTransport transport;
     private final boolean allowScripts;
     private final String version;
     private final PrintStream out;
@@ -29,7 +30,13 @@ public class ConnectedRunner {
     private volatile boolean stopping;
 
     public ConnectedRunner(ApiClient api, boolean allowScripts, String version, PrintStream out, Clock clock) {
+        this(api, new HttpMetricsTransport(api), allowScripts, version, out, clock);
+    }
+
+    public ConnectedRunner(ApiClient api, MetricsTransport transport, boolean allowScripts, String version,
+                           PrintStream out, Clock clock) {
         this.api = api;
+        this.transport = transport;
         this.allowScripts = allowScripts;
         this.version = version;
         this.out = out;
@@ -74,7 +81,7 @@ public class ConnectedRunner {
             return;
         }
         out.println("Starting run " + job.runId() + " against " + String.join(", ", prepared.manifest().hosts()));
-        MetricsSender sender = new MetricsSender(api, job.runId());
+        MetricsSender sender = new MetricsSender(transport, job.runId());
         AutoStop autoStop = new AutoStop(prepared.manifest().caps(), sender);
         Object root = prepared.tree().getArray()[0];
         HeadlessRun[] holder = new HeadlessRun[1];

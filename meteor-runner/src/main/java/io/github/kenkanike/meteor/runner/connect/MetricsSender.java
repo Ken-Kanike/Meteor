@@ -8,7 +8,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * Forwards each second's rows to the api and tells the run to stop when the api asks.
+ * Forwards each second's rows through a {@link MetricsTransport} and tells the run to stop when the api asks.
  *
  * <p>If a send fails, the rows are kept and sent with the next second, so a short network blip loses nothing.
  */
@@ -16,13 +16,13 @@ public class MetricsSender implements Consumer<List<SecondMetrics>> {
 
     private static final int MAX_PENDING = 600;
 
-    private final ApiClient api;
+    private final MetricsTransport transport;
     private final UUID runId;
     private final List<SecondMetrics> pending = new ArrayList<>();
     private volatile Runnable stopRequested = () -> { };
 
-    public MetricsSender(ApiClient api, UUID runId) {
-        this.api = api;
+    public MetricsSender(MetricsTransport transport, UUID runId) {
+        this.transport = transport;
         this.runId = runId;
     }
 
@@ -44,7 +44,7 @@ public class MetricsSender implements Consumer<List<SecondMetrics>> {
             return;
         }
         try {
-            boolean stop = api.sendMetrics(runId, List.copyOf(pending));
+            boolean stop = transport.send(runId, List.copyOf(pending));
             pending.clear();
             if (stop) {
                 stopRequested.run();
