@@ -13,6 +13,9 @@ FROM nginxinc/nginx-unprivileged:1.29-alpine
 LABEL org.opencontainers.image.title="Meteor web" \
       org.opencontainers.image.source="https://github.com/Ken-Kanike/Meteor" \
       org.opencontainers.image.licenses="MIT"
+# Pick up security fixes released since the base image was built.
+USER root
+RUN apk upgrade --no-cache
 COPY meteor-web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /src/dist/meteor-web/browser /usr/share/nginx/html
 USER 101
