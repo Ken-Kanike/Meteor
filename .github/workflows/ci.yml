@@ -38,3 +38,30 @@ jobs:
           name: test-reports
           path: '**/target/surefire-reports/'
           retention-days: 7
+
+  mutation:
+    name: Mutation tests (core)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: build
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Run PIT on meteor-core
+        run: ./mvnw -B -ntp -pl meteor-core -am -Pmutation verify
+
+      - name: Keep mutation report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pit-report
+          path: meteor-core/target/pit-reports/
+          retention-days: 7
