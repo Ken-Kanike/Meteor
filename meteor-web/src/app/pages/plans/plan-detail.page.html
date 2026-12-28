@@ -1,0 +1,64 @@
+<p><a routerLink="/plans">← All plans</a></p>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (message()) {
+  <p role="status">{{ message() }}</p>
+}
+
+@if (plan(); as p) {
+  <h1 class="page-title">{{ p.name }}</h1>
+
+  <mat-card appearance="outlined" class="block">
+    <mat-card-header><mat-card-title>Run it</mat-card-title></mat-card-header>
+    <mat-card-content>
+      @if (runners().length === 0) {
+        <p class="muted">Pair a runner on the <a routerLink="/dashboard">dashboard</a> first. The load is sent from your machine.</p>
+      } @else {
+        <div class="row">
+          <mat-form-field appearance="outline">
+            <mat-label>Runner</mat-label>
+            <mat-select [(ngModel)]="runnerId" name="runner">
+              <mat-option [value]="null">Any of my runners</mat-option>
+              @for (r of runners(); track r.id) {
+                <mat-option [value]="r.id">{{ r.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+      }
+      <button mat-flat-button (click)="runIt()" [disabled]="busy() || runners().length === 0">Start run</button>
+      <a mat-button [href]="exportUrl()" download>Download as .jmx</a>
+      <button mat-button (click)="remove()">Delete plan</button>
+    </mat-card-content>
+  </mat-card>
+
+  @if (inspection(); as i) {
+    <mat-card appearance="outlined" class="block">
+      <mat-card-header><mat-card-title>What this file does</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <p>Hosts it calls: {{ i.hosts.length ? i.hosts.join(', ') : 'set at run time' }}</p>
+        @for (f of i.findings; track f.element + f.kind) {
+          <p class="error">{{ f.element }}: {{ f.detail }}</p>
+        }
+        <button mat-stroked-button (click)="explain()" [disabled]="busy()">Explain this file</button>
+        @if (explanation(); as e) {
+          <div class="markdown" [innerHTML]="e.markdown | markdown"></div>
+          <p class="muted">Written by {{ e.model === 'meteor-template' ? 'Meteor' : e.model }}.</p>
+        }
+      </mat-card-content>
+    </mat-card>
+  } @else {
+    <mat-card appearance="outlined" class="block">
+      <mat-card-header><mat-card-title>Plan</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <mat-form-field appearance="outline" class="wide editor">
+          <mat-label>Plan JSON</mat-label>
+          <textarea matInput rows="20" name="planJson" [(ngModel)]="planJson" spellcheck="false"></textarea>
+        </mat-form-field>
+        <button mat-flat-button (click)="save()" [disabled]="busy()">Save changes</button>
+      </mat-card-content>
+    </mat-card>
+  }
+}

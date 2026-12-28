@@ -1,0 +1,99 @@
+<h1 class="page-title">Plans</h1>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+<mat-card appearance="outlined" class="block">
+  <mat-card-header><mat-card-title>New plan</mat-card-title></mat-card-header>
+  <mat-card-content>
+    <mat-tab-group>
+      <mat-tab label="Draft with AI">
+        <div class="tab">
+          @if (ai(); as status) {
+            @if (!status.available) {
+              <p class="muted">AI drafting is off on this server. You can still write the plan as JSON.</p>
+            } @else {
+              <p class="muted">You have {{ status.remainingToday }} AI requests left today.</p>
+            }
+          }
+          <label class="file">OpenAPI or Swagger file <input type="file" accept=".json,.yaml,.yml" (change)="readSpec($event)" /></label>
+          <mat-form-field appearance="outline" class="wide">
+            <mat-label>Or paste the spec</mat-label>
+            <textarea matInput rows="8" name="spec" [(ngModel)]="spec"></textarea>
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="wide">
+            <mat-label>Base URL to test (optional)</mat-label>
+            <input matInput name="baseUrl" [(ngModel)]="baseUrl" placeholder="https://staging.example.com/api" />
+          </mat-form-field>
+          <mat-form-field appearance="outline" class="wide">
+            <mat-label>What should the test show?</mat-label>
+            <input matInput name="goal" [(ngModel)]="goal" placeholder="Shoppers browsing and checking out during a sale" />
+          </mat-form-field>
+          <div class="row">
+            <mat-form-field appearance="outline">
+              <mat-label>Peak users</mat-label>
+              <input matInput type="number" min="1" max="500" name="users" [(ngModel)]="users" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Ramp-up (seconds)</mat-label>
+              <input matInput type="number" min="0" max="600" name="ramp" [(ngModel)]="rampUpSeconds" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>Hold (seconds)</mat-label>
+              <input matInput type="number" min="10" max="1800" name="hold" [(ngModel)]="holdSeconds" />
+            </mat-form-field>
+          </div>
+          <button mat-flat-button (click)="draftPlan()" [disabled]="busy() || !spec.trim() || !ai()?.available">
+            {{ busy() ? 'Drafting…' : 'Draft the plan' }}
+          </button>
+          @if (draft(); as d) {
+            <div class="notes">
+              <p><strong>Draft ready.</strong> Review it below, then save.</p>
+              <ul>
+                @for (note of d.notes; track note) {
+                  <li>{{ note }}</li>
+                }
+              </ul>
+            </div>
+          }
+        </div>
+      </mat-tab>
+      <mat-tab label="Upload .jmx">
+        <div class="tab">
+          <p class="muted">Import a test from the JMeter desktop app. Scripts in it run only on a runner started with <code>--allow-scripts</code>.</p>
+          <label class="file">.jmx file <input type="file" accept=".jmx" (change)="pickJmx($event)" /></label>
+          <mat-form-field appearance="outline" class="wide">
+            <mat-label>Name</mat-label>
+            <input matInput name="jmxName" [(ngModel)]="jmxName" />
+          </mat-form-field>
+          <button mat-flat-button (click)="upload()" [disabled]="busy()">Upload</button>
+        </div>
+      </mat-tab>
+    </mat-tab-group>
+
+    <mat-form-field appearance="outline" class="wide editor">
+      <mat-label>Plan JSON</mat-label>
+      <textarea matInput rows="18" name="planJson" [(ngModel)]="planJson" spellcheck="false"></textarea>
+    </mat-form-field>
+    <button mat-flat-button (click)="save()" [disabled]="busy()">Save plan</button>
+  </mat-card-content>
+</mat-card>
+
+<mat-card appearance="outlined" class="block">
+  <mat-card-header><mat-card-title>Saved plans</mat-card-title></mat-card-header>
+  <mat-card-content>
+    @if (plans().length === 0) {
+      <p class="muted">No plans yet.</p>
+    } @else {
+      <ul class="plans">
+        @for (p of plans(); track p.id) {
+          <li>
+            <a [routerLink]="['/plans', p.id]">{{ p.name }}</a>
+            <span class="muted">{{ p.source === 'JMX' ? '.jmx file' : 'Meteor plan' }} · updated {{ p.updatedAt | date: 'short' }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </mat-card-content>
+</mat-card>

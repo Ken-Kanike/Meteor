@@ -1,0 +1,43 @@
+.block {
+  margin-bottom: 1rem;
+}
+
+.tab {
+  padding: 1rem 0;
+}
+
+.wide {
+  width: 100%;
+}
+
+.row {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.file {
+  display: block;
+  margin-bottom: 1rem;
+
+  input {
+    margin-left: 0.5rem;
+  }
+}
+
+.editor textarea {
+  font-family: 'Roboto Mono', ui-monospace, monospace;
+  font-size: 0.85rem;
+}
+
+.notes {
+  margin-top: 1rem;
+}
+
+.plans li {
+  margin-bottom: 0.5rem;
+
+  .muted {
+    margin-left: 0.5rem;
+  }
+}
