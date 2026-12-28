@@ -1,0 +1,13 @@
+# Secret scanning rules for Meteor.
+# Extends the default gitleaks rule set; .env.example only holds placeholders.
+
+title = "Meteor gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholder values in the example environment file"
+paths = [
+  '''^\.env\.example$''',
+]
