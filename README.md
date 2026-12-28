@@ -496,6 +496,21 @@ Diagrams are written in Mermaid, so GitHub draws them and they change with the c
 | AI states a wrong cause | Misleading advice | Facts computed in Java, numbers checked, every cause labelled "likely" with its evidence |
 | Free AI tiers may use prompts to improve their models | User data exposure | Redaction before every prompt; `docs/ai.md` lists exactly what is sent |
 
+## Deploying for free
+
+[docs/self-hosting.md](docs/self-hosting.md) walks through it step by step. In short, you need:
+
+| Account | What to set up there |
+| --- | --- |
+| Neon | A Postgres project; copy its JDBC URL, user and password |
+| GitHub | An OAuth app with callback `<web address>/login/oauth2/code/github` |
+| Google AI Studio and Groq (optional) | One free API key each |
+| Render | New > Blueprint from this repo, fill in the values `render.yaml` asks for, add the secret file `meteor-manifest-key.pem` |
+| Vercel | Import the repo with root directory `meteor-web`; check the api address in `vercel.json` |
+
+Make the signing key with `openssl genpkey -algorithm ed25519 -out meteor-manifest-key.pem`. Every key goes into the
+host's settings, never into the repository.
+
 ## Building from source
 
 Requirements: Java 21. The Maven wrapper downloads Maven itself.
