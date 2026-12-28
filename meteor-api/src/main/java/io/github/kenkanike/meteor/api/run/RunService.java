@@ -16,6 +16,7 @@ import io.github.kenkanike.meteor.core.safety.RunCaps;
 import io.github.kenkanike.meteor.core.safety.SafetyCheck;
 import io.github.kenkanike.meteor.core.safety.Violation;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
@@ -38,6 +39,9 @@ public class RunService {
 
     private static final EnumSet<RunStatus> ACTIVE =
             EnumSet.of(RunStatus.QUEUED, RunStatus.CLAIMED, RunStatus.RUNNING, RunStatus.STOPPING);
+
+    static final Duration QUEUE_WAIT = Duration.ofHours(1);
+    static final Duration GRACE = Duration.ofMinutes(15);
 
     private final RunRepository runs;
     private final RunQueue queue;
@@ -190,6 +194,33 @@ public class RunService {
         return runs.findByIdAndRunnerId(runId, runnerId)
                 .map(run -> run.getStatus() != RunStatus.RUNNING && run.getStatus() != RunStatus.CLAIMED)
                 .orElse(true);
+    }
+
+    /**
+     * Ends runs that can no longer finish on their own. A queued run nobody picked up within an hour is cancelled.
+     * A started run is failed once it is 15 minutes past the longest it could have taken.
+     *
+     * @return how many runs were ended
+     */
+    @Transactional
+    public int expireStale() {
+        Instant now = Instant.now(clock);
+        int ended = 0;
+        for (Run run : runs.findTop200ByStatusInAndCreatedAtBefore(ACTIVE, now.minus(QUEUE_WAIT))) {
+            if (run.getStatus() == RunStatus.QUEUED) {
+                run.askToStop("no runner picked this run up within an hour", now);
+            } else {
+                Instant began = run.getStartedAt() != null ? run.getStartedAt() : run.getCreatedAt();
+                Instant latest = began.plusSeconds(run.getRampUpSeconds() + run.getHoldSeconds()).plus(GRACE);
+                if (now.isBefore(latest)) {
+                    continue;
+                }
+                run.failed("the runner stopped reporting", now);
+            }
+            events.publishEvent(RunStatusChanged.of(run));
+            ended++;
+        }
+        return ended;
     }
 
     @Transactional(readOnly = true)

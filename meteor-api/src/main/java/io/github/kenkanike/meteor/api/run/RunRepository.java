@@ -1,5 +1,6 @@
 package io.github.kenkanike.meteor.api.run;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -15,4 +16,6 @@ public interface RunRepository extends JpaRepository<Run, UUID> {
     boolean existsByUserIdAndStatusIn(UUID userId, Collection<RunStatus> statuses);
 
     Optional<Run> findByIdAndRunnerId(UUID id, UUID runnerId);
+
+    List<Run> findTop200ByStatusInAndCreatedAtBefore(Collection<RunStatus> statuses, Instant before);
 }

@@ -45,6 +45,8 @@ meteor:
   manifest:
     signing-key-path: ${MANIFEST_SIGNING_KEY_PATH:}
   web-origin: ${METEOR_WEB_ORIGIN:http://localhost:4200}
+  retention:
+    request-rows: ${METRIC_RETENTION:30d}
 
 springdoc:
   api-docs:
