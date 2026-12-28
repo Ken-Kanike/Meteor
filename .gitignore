@@ -1,0 +1,42 @@
+# Build output
+target/
+build/
+out/
+dist/
+*.class
+*.log
+
+# Maven wrapper downloads
+.mvn/wrapper/maven-wrapper.jar
+
+# Node / Angular
+node_modules/
+.angular/
+coverage/
+
+# IDE and OS files
+.idea/
+*.iml
+.vscode/
+.classpath
+.project
+.settings/
+.DS_Store
+Thumbs.db
+
+# Local configuration and secrets (never commit these)
+.env
+.env.*
+!.env.example
+application-local.*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+secrets/
+
+# JMeter results produced by local runs
+*.jtl
+jmeter.log
+results/
