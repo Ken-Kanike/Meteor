@@ -530,6 +530,17 @@ docker run --rm -v "$PWD:/work" meteor-runner run --plan=/work/my-plan.json --co
 
 `--confirm-ownership` states that you own, or have permission to test, every host the plan calls. Add `--allow-scripts` to run a `.jmx` file that contains script elements. The command prints a table per request and exits with `1` when a pass rule fails or the run is stopped for errors.
 
+## Running the full local stack
+
+`compose.yaml` starts the api, Postgres and Kafka on your machine, with metrics flowing through Kafka.
+
+```bash
+cp .env.example .env        # add a GitHub OAuth app's client id and secret for sign-in
+docker compose up --build
+```
+
+The api answers on http://localhost:8080. After pairing a runner, put its token in `.env` as `METEOR_RUNNER_TOKEN` and start it with `docker compose --profile runner up runner`. Postgres and Kafka listen on localhost only.
+
 ## Connecting a runner to the hosted service
 
 Pair a runner in the web app to get its token, then start it on your own machine. It makes outgoing requests only, so no ports need opening.

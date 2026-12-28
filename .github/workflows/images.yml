@@ -2,7 +2,12 @@ name: Images
 
 on:
   push:
+    branches: [main]
     tags: ['v*']
+    paths:
+      - '**/Dockerfile'
+      - 'compose.yaml'
+      - '.github/workflows/images.yml'
   pull_request:
     paths:
       - '**/Dockerfile'
@@ -13,9 +18,13 @@ permissions:
   contents: read
 
 jobs:
-  runner:
-    name: Runner image
+  image:
+    name: ${{ matrix.module }} image
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [meteor-runner, meteor-api]
     timeout-minutes: 30
     permissions:
       contents: read
@@ -39,7 +48,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository_owner }}/meteor-runner
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.module }}
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
@@ -49,9 +58,9 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: meteor-runner/Dockerfile
+          file: ${{ matrix.module }}/Dockerfile
           push: ${{ startsWith(github.ref, 'refs/tags/') }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=${{ matrix.module }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.module }}

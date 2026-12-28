@@ -39,7 +39,7 @@ public class RunnerCommand implements ApplicationRunner, ExitCodeGenerator {
             Usage:
               meteor-runner run --plan=<file.json|file.jmx> --confirm-ownership [--allow-scripts]
               meteor-runner connect --api=<https://...> [--token-file=<file>] [--allow-scripts]
-                                    [--metrics=kafka --kafka-bootstrap=<host:port>]
+                                    [--private-network] [--metrics=kafka --kafka-bootstrap=<host:port>]
 
             The connect command reads the pairing token from the METEOR_RUNNER_TOKEN environment
             variable, or from --token-file, and runs jobs started in the web app.
@@ -50,6 +50,7 @@ public class RunnerCommand implements ApplicationRunner, ExitCodeGenerator {
               --allow-scripts      Allow script elements (JSR223, BeanShell, OS Process) in a .jmx file
               --api                Address of the Meteor api
               --token-file         File holding the pairing token
+              --private-network    Allow a plain http api address, for Docker Compose or a cluster network
               --metrics            How results reach the api: http (default) or kafka
               --kafka-bootstrap    Kafka servers for --metrics=kafka, such as kafka:9092
             """;
@@ -98,7 +99,8 @@ public class RunnerCommand implements ApplicationRunner, ExitCodeGenerator {
         }
         try {
             String token = readToken(args);
-            ApiClient client = new ApiClient(URI.create(api.get(0)), token, version);
+            ApiClient client = new ApiClient(URI.create(api.get(0)), token, version,
+                    args.containsOption("private-network"));
             Function<UUID, MetricsTransport> transport = transportFor(args, client);
             ConnectedRunner runner = new ConnectedRunner(client, transport,
                     args.containsOption("allow-scripts"), version, out, Clock.systemUTC());

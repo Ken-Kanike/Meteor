@@ -29,7 +29,18 @@ public class ApiClient {
             .build();
 
     public ApiClient(URI base, String token, String version) {
-        if (!"https".equals(base.getScheme()) && !isLocal(base)) {
+        this(base, token, version, false);
+    }
+
+    /**
+     * Creates a client.
+     *
+     * @param privateNetwork allow plain HTTP to any host, for an api on the same private network such as Docker
+     *                       Compose; never use it across the internet
+     */
+    public ApiClient(URI base, String token, String version, boolean privateNetwork) {
+        boolean plainHttpAllowed = "http".equals(base.getScheme()) && (privateNetwork || isLocal(base));
+        if (!"https".equals(base.getScheme()) && !plainHttpAllowed) {
             throw new IllegalArgumentException("the api address must use https");
         }
         this.base = base;
