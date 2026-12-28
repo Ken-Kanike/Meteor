@@ -459,8 +459,9 @@ flowchart LR
 
 **Phase 9: launch**
 
-- [ ] Demo target service with slow and failing endpoints
-- [ ] Render blueprint and Vercel config, release v0.1.0
+- [x] Demo target service with slow and failing endpoints
+- [x] Render blueprint and Vercel config
+- [ ] Release v0.1.0
 
 ## Documentation
 
@@ -470,11 +471,11 @@ Docs live next to the code, written for developers who have never used JMeter.
 | --- | --- |
 | `README.md` | Overview, architecture, stack and roadmap |
 | `docs/architecture.md` | Context and container diagrams, the run flow, module boundaries |
-| `docs/adr/` | Decision records: load runs on the user's machine; AI writes JSON, never XML; Kafka as an optional transport; one hosted service |
-| `docs/runner.md` | Install, pairing, offline mode, flags, caps, troubleshooting |
-| `docs/self-hosting.md` | Docker Compose and Helm setups, every environment variable |
-| `docs/security.md` | Ownership checks, manifests, redaction, threat model |
-| `docs/ai.md` | What each AI feature sends, prompt templates, how numbers are checked |
+| `docs/adr/` | Decision records: load runs on the user's machine; AI writes JSON, never XML; Kafka as an optional transport; one hosted service; signed run manifests |
+| `docs/runner.md` | Offline and connected modes, flags, what the runner refuses, caps |
+| `docs/self-hosting.md` | Hosting for free on Neon, Render and Vercel, step by step |
+| `docs/security.md` | Ownership checks, limits enforced twice, accounts, secrets |
+| `docs/ai.md` | What each AI feature sends, how answers are checked, providers and limits |
 | [`SECURITY.md`](SECURITY.md) | How to report a vulnerability or abuse privately |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Build, test, commit style, pull request checklist |
 | `CHANGELOG.md` | Per release, kept with Conventional Commits |
@@ -541,6 +542,15 @@ npm start          # http://localhost:4200, with api calls sent to the api on :8
 npm test           # unit tests (Vitest)
 npm run e2e        # end-to-end tests in Chromium against a mocked api
 ```
+
+## Trying it on the demo shop
+
+```bash
+docker compose --profile demo up demo-target     # http://localhost:9000, spec at /openapi.yaml
+```
+
+The demo shop is fast for `/products`, slows down past about eight requests at once on `/products/{id}` and
+`/checkout`, and answers 503 at checkout when the queue grows, so a run shows a clear knee in the report.
 
 ## Running the full local stack
 
