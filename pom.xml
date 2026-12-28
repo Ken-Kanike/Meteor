@@ -41,6 +41,7 @@
         <jmeter.version>5.6.3</jmeter.version>
         <commons-io.version>2.22.0</commons-io.version>
         <spring-cloud.version>2026.0.1</spring-cloud.version>
+        <spring-ai.version>2.1.1</spring-ai.version>
         <archunit.version>1.5.1</archunit.version>
         <hdrhistogram.version>2.2.2</hdrhistogram.version>
         <springdoc.version>3.3.1</springdoc.version>
@@ -51,6 +52,13 @@
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>org.springframework.cloud</groupId>
                 <artifactId>spring-cloud-dependencies</artifactId>
