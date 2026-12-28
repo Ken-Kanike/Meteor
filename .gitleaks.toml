@@ -1,5 +1,5 @@
 # Secret scanning rules for Meteor.
-# Extends the default gitleaks rule set; .env.example only holds placeholders.
+# Extends the default gitleaks rule set.
 
 title = "Meteor gitleaks config"
 
@@ -7,7 +7,10 @@ title = "Meteor gitleaks config"
 useDefault = true
 
 [allowlist]
-description = "Placeholder values in the example environment file"
+description = "Files that hold no real secrets"
 paths = [
+  # Placeholder values only.
   '''^\.env\.example$''',
+  # Builds a PEM wrapper at run time around a key the test generates itself; no key is stored in the file.
+  '''^meteor-core/src/test/java/io/github/kenkanike/meteor/core/manifest/ManifestSigningTest\.java$''',
 ]
