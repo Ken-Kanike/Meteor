@@ -31,6 +31,7 @@
         <module>meteor-core</module>
         <module>meteor-runner</module>
         <module>meteor-api</module>
+        <module>meteor-gateway</module>
     </modules>
 
     <properties>
@@ -39,6 +40,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <jmeter.version>5.6.3</jmeter.version>
         <commons-io.version>2.22.0</commons-io.version>
+        <spring-cloud.version>2026.0.1</spring-cloud.version>
         <archunit.version>1.5.1</archunit.version>
         <hdrhistogram.version>2.2.2</hdrhistogram.version>
         <springdoc.version>3.3.1</springdoc.version>
@@ -49,6 +51,13 @@
 
     <dependencyManagement>
         <dependencies>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <!-- JMeter brings an older commons-io than commons-compress needs. -->
             <dependency>
                 <groupId>commons-io</groupId>

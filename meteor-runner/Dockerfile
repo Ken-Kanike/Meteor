@@ -8,6 +8,7 @@ COPY mvnw pom.xml ./
 COPY meteor-core/pom.xml meteor-core/
 COPY meteor-runner/pom.xml meteor-runner/
 COPY meteor-api/pom.xml meteor-api/
+COPY meteor-gateway/pom.xml meteor-gateway/
 RUN ./mvnw -B -ntp -q -pl meteor-runner -am dependency:go-offline
 COPY meteor-core/src meteor-core/src
 COPY meteor-runner/src meteor-runner/src

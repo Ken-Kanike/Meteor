@@ -1,9 +1,9 @@
-# Meteor's full local stack: api, Postgres, Kafka and a runner.
+# Meteor's full local stack: gateway, api, Postgres, Kafka and a runner.
 #
 #   cp .env.example .env      # then fill in the GitHub OAuth app values
 #   docker compose up --build
 #
-# The api listens on http://localhost:8080. To start a runner, pair one in the web app, put its token in .env as
+# Open http://localhost:8000, the gateway, which sends api paths to the api and the rest to the web app. To start a runner, pair one in the web app, put its token in .env as
 # METEOR_RUNNER_TOKEN, then run: docker compose --profile runner up runner
 #
 # Everything here is for a single machine. Kafka and Postgres are not exposed beyond localhost.
@@ -66,12 +66,26 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-meteor-local}
       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-not-configured}
       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-not-configured}
-      METEOR_WEB_ORIGIN: ${METEOR_WEB_ORIGIN:-http://localhost:4200}
+      METEOR_WEB_ORIGIN: ${METEOR_WEB_ORIGIN:-http://localhost:8000}
       SESSION_COOKIE_SECURE: "false"
       METRICS_KAFKA_ENABLED: "true"
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
     ports:
       - "127.0.0.1:8080:8080"
+
+  gateway:
+    build:
+      context: .
+      dockerfile: meteor-gateway/Dockerfile
+    depends_on:
+      - api
+    environment:
+      METEOR_API_URI: http://api:8080
+      METEOR_WEB_URI: ${METEOR_WEB_URI:-http://host.docker.internal:4200}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:8000:8000"
 
   runner:
     profiles: ["runner"]

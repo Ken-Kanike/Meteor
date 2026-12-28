@@ -1,0 +1,35 @@
+# Builds the Meteor gateway image. Build from the repository root:
+#   docker build -f meteor-gateway/Dockerfile -t meteor-gateway .
+
+FROM eclipse-temurin:21-jdk AS build
+WORKDIR /src
+COPY .mvn/ .mvn/
+COPY mvnw pom.xml ./
+COPY meteor-core/pom.xml meteor-core/
+COPY meteor-runner/pom.xml meteor-runner/
+COPY meteor-api/pom.xml meteor-api/
+COPY meteor-gateway/pom.xml meteor-gateway/
+RUN ./mvnw -B -ntp -q -pl meteor-gateway -am dependency:go-offline
+COPY meteor-gateway/src meteor-gateway/src
+RUN ./mvnw -B -ntp -q -pl meteor-gateway -am -DskipTests package \
+    && cp meteor-gateway/target/meteor-gateway-*.jar /src/meteor-gateway.jar \
+    && java -Djarmode=tools -jar /src/meteor-gateway.jar extract --layers --launcher --destination /src/layers
+
+FROM eclipse-temurin:21-jre
+LABEL org.opencontainers.image.title="Meteor gateway" \
+      org.opencontainers.image.description="Front door for the Meteor local and Kubernetes stacks" \
+      org.opencontainers.image.source="https://github.com/Ken-Kanike/Meteor" \
+      org.opencontainers.image.licenses="MIT"
+RUN groupadd --system meteor && useradd --system --gid meteor --no-create-home meteor
+WORKDIR /app
+COPY --from=build /src/layers/dependencies/ ./
+COPY --from=build /src/layers/spring-boot-loader/ ./
+COPY --from=build /src/layers/snapshot-dependencies/ ./
+COPY --from=build /src/layers/application/ ./
+COPY LICENSE NOTICE /app/
+USER meteor
+EXPOSE 8000
+# Sized for a 512 MB free instance: a small heap, few threads, virtual threads for request handling.
+ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k -XX:ReservedCodeCacheSize=64m"
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD ["sh", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000"]
+ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
