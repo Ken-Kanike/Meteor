@@ -89,6 +89,17 @@ public class ApiClient {
     }
 
     /**
+     * Asks whether a run should stop, for transports whose sends carry no reply.
+     *
+     * @param runId the run
+     * @return true when the api wants the run stopped
+     */
+    public boolean shouldStop(UUID runId) throws IOException, InterruptedException {
+        return JSON.readTree(send(get("/api/v1/runner/runs/" + runId + "/stop", Duration.ofSeconds(15))).body())
+                .get("stop").asBoolean();
+    }
+
+    /**
      * Sends a batch of per-second rows.
      *
      * @param runId the run

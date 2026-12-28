@@ -69,6 +69,18 @@ public class RunnerApiController {
     }
 
     /**
+     * Whether the run should stop, for runners that send results over Kafka and get no reply.
+     *
+     * @param runner the calling runner
+     * @param id the run
+     * @return whether to stop
+     */
+    @GetMapping("/runs/{id}/stop")
+    public StatusAnswer stopCheck(RunnerAuthentication runner, @PathVariable UUID id) {
+        return new StatusAnswer(runs.shouldStop(runner.runnerId(), id));
+    }
+
+    /**
      * Takes a batch of per-second rows. The answer says whether the run should stop.
      *
      * @param runner the calling runner

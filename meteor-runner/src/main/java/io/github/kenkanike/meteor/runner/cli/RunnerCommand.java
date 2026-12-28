@@ -2,6 +2,9 @@ package io.github.kenkanike.meteor.runner.cli;
 
 import io.github.kenkanike.meteor.runner.connect.ApiClient;
 import io.github.kenkanike.meteor.runner.connect.ConnectedRunner;
+import io.github.kenkanike.meteor.runner.connect.HttpMetricsTransport;
+import io.github.kenkanike.meteor.runner.connect.KafkaMetricsTransport;
+import io.github.kenkanike.meteor.runner.connect.MetricsTransport;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.net.URI;
@@ -10,6 +13,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.List;
+import java.util.UUID;
+import java.util.function.Function;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
@@ -34,6 +39,7 @@ public class RunnerCommand implements ApplicationRunner, ExitCodeGenerator {
             Usage:
               meteor-runner run --plan=<file.json|file.jmx> --confirm-ownership [--allow-scripts]
               meteor-runner connect --api=<https://...> [--token-file=<file>] [--allow-scripts]
+                                    [--metrics=kafka --kafka-bootstrap=<host:port>]
 
             The connect command reads the pairing token from the METEOR_RUNNER_TOKEN environment
             variable, or from --token-file, and runs jobs started in the web app.
@@ -44,6 +50,8 @@ public class RunnerCommand implements ApplicationRunner, ExitCodeGenerator {
               --allow-scripts      Allow script elements (JSR223, BeanShell, OS Process) in a .jmx file
               --api                Address of the Meteor api
               --token-file         File holding the pairing token
+              --metrics            How results reach the api: http (default) or kafka
+              --kafka-bootstrap    Kafka servers for --metrics=kafka, such as kafka:9092
             """;
 
     private final PrintStream out;
@@ -90,7 +98,9 @@ public class RunnerCommand implements ApplicationRunner, ExitCodeGenerator {
         }
         try {
             String token = readToken(args);
-            ConnectedRunner runner = new ConnectedRunner(new ApiClient(URI.create(api.get(0)), token, version),
+            ApiClient client = new ApiClient(URI.create(api.get(0)), token, version);
+            Function<UUID, MetricsTransport> transport = transportFor(args, client);
+            ConnectedRunner runner = new ConnectedRunner(client, transport,
                     args.containsOption("allow-scripts"), version, out, Clock.systemUTC());
             Runtime.getRuntime().addShutdownHook(new Thread(runner::shutdown));
             runner.run(-1);
@@ -102,6 +112,22 @@ public class RunnerCommand implements ApplicationRunner, ExitCodeGenerator {
             Thread.currentThread().interrupt();
             return 0;
         }
+    }
+
+    private static Function<UUID, MetricsTransport> transportFor(ApplicationArguments args, ApiClient client) {
+        List<String> metrics = args.getOptionValues("metrics");
+        String kind = metrics == null || metrics.isEmpty() ? "http" : metrics.get(0);
+        return switch (kind) {
+            case "http" -> runnerId -> new HttpMetricsTransport(client);
+            case "kafka" -> {
+                List<String> bootstrap = args.getOptionValues("kafka-bootstrap");
+                if (bootstrap == null || bootstrap.isEmpty()) {
+                    throw new IllegalArgumentException("--metrics=kafka needs --kafka-bootstrap=<host:port>");
+                }
+                yield runnerId -> new KafkaMetricsTransport(bootstrap.get(0), runnerId, client);
+            }
+            default -> throw new IllegalArgumentException("--metrics must be http or kafka");
+        };
     }
 
     private static String readToken(ApplicationArguments args) throws IOException {

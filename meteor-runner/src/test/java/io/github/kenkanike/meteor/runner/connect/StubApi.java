@@ -73,6 +73,8 @@ final class StubApi implements AutoCloseable {
         } else if (path.endsWith("/status")) {
             statuses.add(ApiClient.JSON.readTree(body).get("state").asString());
             respond(exchange, 200, "{\"stop\":" + askToStop + "}");
+        } else if (path.endsWith("/stop")) {
+            respond(exchange, 200, "{\"stop\":" + askToStop + "}");
         } else if (path.endsWith("/metrics")) {
             metricBatches.incrementAndGet();
             respond(exchange, 200, "{\"stop\":" + askToStop + "}");

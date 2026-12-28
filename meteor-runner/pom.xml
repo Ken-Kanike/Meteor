@@ -16,6 +16,10 @@
 
     <dependencies>
         <dependency>
+            <groupId>org.apache.kafka</groupId>
+            <artifactId>kafka-clients</artifactId>
+        </dependency>
+        <dependency>
             <groupId>io.github.kenkanike.meteor</groupId>
             <artifactId>meteor-core</artifactId>
         </dependency>

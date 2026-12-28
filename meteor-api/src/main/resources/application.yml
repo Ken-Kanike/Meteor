@@ -47,6 +47,18 @@ meteor:
   web-origin: ${METEOR_WEB_ORIGIN:http://localhost:4200}
   retention:
     request-rows: ${METRIC_RETENTION:30d}
+  metrics:
+    kafka:
+      # Off on the hosted service. The local and Kubernetes stacks turn it on.
+      enabled: ${METRICS_KAFKA_ENABLED:false}
+
+spring.kafka:
+  bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+  consumer:
+    group-id: meteor-api
+    auto-offset-reset: latest
+  listener:
+    auto-startup: ${METRICS_KAFKA_ENABLED:false}
 
 springdoc:
   api-docs:

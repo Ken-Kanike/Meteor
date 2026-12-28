@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Runs jobs from the hosted service, one at a time, until stopped.
@@ -22,7 +23,8 @@ public class ConnectedRunner {
     private static final Duration MAX_BACKOFF = Duration.ofMinutes(2);
 
     private final ApiClient api;
-    private final MetricsTransport transport;
+    private final Function<UUID, MetricsTransport> transportFor;
+    private MetricsTransport transport;
     private final boolean allowScripts;
     private final String version;
     private final PrintStream out;
@@ -30,13 +32,18 @@ public class ConnectedRunner {
     private volatile boolean stopping;
 
     public ConnectedRunner(ApiClient api, boolean allowScripts, String version, PrintStream out, Clock clock) {
-        this(api, new HttpMetricsTransport(api), allowScripts, version, out, clock);
+        this(api, runnerId -> new HttpMetricsTransport(api), allowScripts, version, out, clock);
     }
 
-    public ConnectedRunner(ApiClient api, MetricsTransport transport, boolean allowScripts, String version,
-                           PrintStream out, Clock clock) {
+    /**
+     * Creates a runner with a chosen metrics transport.
+     *
+     * @param transportFor builds the transport once the runner knows its own id
+     */
+    public ConnectedRunner(ApiClient api, Function<UUID, MetricsTransport> transportFor, boolean allowScripts,
+                           String version, PrintStream out, Clock clock) {
         this.api = api;
-        this.transport = transport;
+        this.transportFor = transportFor;
         this.allowScripts = allowScripts;
         this.version = version;
         this.out = out;
@@ -50,6 +57,7 @@ public class ConnectedRunner {
      */
     public void run(int maxJobs) throws IOException, InterruptedException {
         UUID runnerId = api.whoami();
+        transport = transportFor.apply(runnerId);
         JobPreparer preparer = new JobPreparer(
                 new ManifestVerifier(Ed25519Keys.fromJwkX(api.manifestKey())), allowScripts, version, clock);
         out.println("Connected as runner " + runnerId + ". Waiting for runs...");
@@ -69,6 +77,7 @@ public class ConnectedRunner {
                 backoff = backoff.multipliedBy(2).compareTo(MAX_BACKOFF) > 0 ? MAX_BACKOFF : backoff.multipliedBy(2);
             }
         }
+        transport.close();
     }
 
     void execute(ApiClient.Job job, JobPreparer preparer) throws IOException, InterruptedException {
