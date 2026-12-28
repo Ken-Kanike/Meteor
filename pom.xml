@@ -39,6 +39,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <jmeter.version>5.6.3</jmeter.version>
         <archunit.version>1.5.1</archunit.version>
+        <hdrhistogram.version>2.2.2</hdrhistogram.version>
         <pitest.version>1.31.1</pitest.version>
         <pitest-junit5.version>1.2.3</pitest-junit5.version>
     </properties>
@@ -49,6 +50,11 @@
                 <groupId>io.github.kenkanike.meteor</groupId>
                 <artifactId>meteor-core</artifactId>
                 <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.hdrhistogram</groupId>
+                <artifactId>HdrHistogram</artifactId>
+                <version>${hdrhistogram.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.tngtech.archunit</groupId>
