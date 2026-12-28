@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "meteor.fullname" . }}-api
+  labels:
+    {{- include "meteor.labels" . | nindent 4 }}
+    app.kubernetes.io/name: meteor-api
+spec:
+  replicas: {{ .Values.api.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/name: meteor-api
+  template:
+    metadata:
+      labels:
+        {{- include "meteor.labels" . | nindent 8 }}
+        app.kubernetes.io/name: meteor-api
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /actuator/prometheus
+        prometheus.io/port: "8080"
+    spec:
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: api
+          image: {{ include "meteor.image" (list . .Values.api) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: {{ include "meteor.databaseUrl" . | quote }}
+            - name: SPRING_DATASOURCE_USERNAME
+              value: {{ .Values.postgres.username | quote }}
+            {{- range $name, $value := .Values.api.env }}
+            - name: {{ $name }}
+              value: {{ $value | quote }}
+            {{- end }}
+            {{- if .Values.kafka.bootstrapServers }}
+            - name: METRICS_KAFKA_ENABLED
+              value: "true"
+            - name: KAFKA_BOOTSTRAP_SERVERS
+              value: {{ .Values.kafka.bootstrapServers | quote }}
+            {{- end }}
+            {{- if .Values.manifestKeySecret }}
+            - name: MANIFEST_SIGNING_KEY_PATH
+              value: /run/secrets/meteor/manifest-key.pem
+            {{- end }}
+          envFrom:
+            - secretRef:
+                name: {{ .Values.existingSecret }}
+          startupProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet: { path: /actuator/health/liveness, port: http }
+            periodSeconds: 20
+          readinessProbe:
+            httpGet: { path: /actuator/health/readiness, port: http }
+            periodSeconds: 10
+          resources:
+            {{- toYaml .Values.api.resources | nindent 12 }}
+          {{- if .Values.manifestKeySecret }}
+          volumeMounts:
+            - name: manifest-key
+              mountPath: /run/secrets/meteor
+              readOnly: true
+          {{- end }}
+      {{- if .Values.manifestKeySecret }}
+      volumes:
+        - name: manifest-key
+          secret:
+            secretName: {{ .Values.manifestKeySecret }}
+      {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "meteor.fullname" . }}-api
+  labels:
+    {{- include "meteor.labels" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/name: meteor-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

@@ -9,3 +9,7 @@ target
 .env
 .env.*
 !.env.example
+**/dist
+**/.angular
+**/playwright-report
+**/test-results

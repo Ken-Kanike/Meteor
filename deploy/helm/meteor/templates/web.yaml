@@ -1,0 +1,51 @@
+{{- if .Values.web.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "meteor.fullname" . }}-web
+  labels:
+    {{- include "meteor.labels" . | nindent 4 }}
+    app.kubernetes.io/name: meteor-web
+spec:
+  replicas: {{ .Values.web.replicas }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/name: meteor-web
+  template:
+    metadata:
+      labels:
+        {{- include "meteor.labels" . | nindent 8 }}
+        app.kubernetes.io/name: meteor-web
+    spec:
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: web
+          image: {{ include "meteor.image" (list . .Values.web) }}
+          imagePullPolicy: {{ .Values.imagePullPolicy }}
+          securityContext:
+            {{- toYaml .Values.containerSecurityContext | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /, port: http }
+          resources:
+            {{- toYaml .Values.web.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "meteor.fullname" . }}-web
+  labels:
+    {{- include "meteor.labels" . | nindent 4 }}
+spec:
+  selector:
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/name: meteor-web
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+{{- end }}

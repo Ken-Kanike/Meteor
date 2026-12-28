@@ -1,0 +1,7 @@
+Meteor is starting.
+
+Open it with:
+  kubectl port-forward svc/{{ include "meteor.fullname" . }}-gateway 8000:{{ .Values.gateway.service.port }}
+  then visit http://localhost:8000
+
+Secrets come from the Secret named {{ .Values.existingSecret }}; this chart never stores them.

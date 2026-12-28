@@ -1,0 +1,65 @@
+# Default values for the Meteor chart.
+#
+# Secrets never go in this file. Create a Secret yourself and name it in existingSecret; it should hold
+# SPRING_DATASOURCE_PASSWORD, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET and, if you use AI, GEMINI_API_KEY and
+# GROQ_API_KEY. The manifest signing key goes in its own Secret, named in manifestKeySecret.
+
+imageRegistry: ghcr.io/ken-kanike
+imagePullPolicy: IfNotPresent
+
+existingSecret: meteor-secrets
+manifestKeySecret: ""
+
+api:
+  image: meteor-api
+  tag: ""
+  replicas: 1
+  resources:
+    requests: { cpu: 100m, memory: 384Mi }
+    limits: { memory: 512Mi }
+  env:
+    METEOR_WEB_ORIGIN: http://localhost:8000
+    SESSION_COOKIE_SECURE: "false"
+    METRICS_ENDPOINTS: health,prometheus
+
+gateway:
+  image: meteor-gateway
+  tag: ""
+  replicas: 1
+  service:
+    type: ClusterIP
+    port: 8000
+  resources:
+    requests: { cpu: 50m, memory: 256Mi }
+    limits: { memory: 384Mi }
+
+web:
+  enabled: true
+  image: meteor-web
+  tag: ""
+  replicas: 1
+  resources:
+    requests: { cpu: 10m, memory: 32Mi }
+    limits: { memory: 64Mi }
+
+# A single Postgres for trying Meteor out. Use a managed database for anything that matters.
+postgres:
+  enabled: true
+  image: postgres:17-alpine
+  storage: 1Gi
+  # When disabled, set the address of your own database here.
+  url: ""
+  username: meteor
+
+# Kafka is optional. Point to an existing cluster to send runner metrics through it.
+kafka:
+  bootstrapServers: ""
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile: { type: RuntimeDefault }
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+  capabilities: { drop: ["ALL"] }

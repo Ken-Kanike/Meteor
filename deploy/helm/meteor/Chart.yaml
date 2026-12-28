@@ -1,0 +1,10 @@
+apiVersion: v2
+name: meteor
+description: Meteor, the AI-assisted runner for Apache JMeter load tests, on Kubernetes
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/Ken-Kanike/Meteor
+sources:
+  - https://github.com/Ken-Kanike/Meteor
+keywords: [jmeter, load-testing, performance]
