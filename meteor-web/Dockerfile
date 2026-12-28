@@ -15,4 +15,5 @@ LABEL org.opencontainers.image.title="Meteor web" \
       org.opencontainers.image.licenses="MIT"
 COPY meteor-web/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /src/dist/meteor-web/browser /usr/share/nginx/html
+USER 101
 EXPOSE 8080

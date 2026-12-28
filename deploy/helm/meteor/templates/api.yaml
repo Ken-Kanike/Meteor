@@ -66,18 +66,22 @@ spec:
             periodSeconds: 10
           resources:
             {{- toYaml .Values.api.resources | nindent 12 }}
-          {{- if .Values.manifestKeySecret }}
           volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            {{- if .Values.manifestKeySecret }}
             - name: manifest-key
               mountPath: /run/secrets/meteor
               readOnly: true
-          {{- end }}
-      {{- if .Values.manifestKeySecret }}
+            {{- end }}
       volumes:
+        - name: tmp
+          emptyDir: {}
+        {{- if .Values.manifestKeySecret }}
         - name: manifest-key
           secret:
             secretName: {{ .Values.manifestKeySecret }}
-      {{- end }}
+        {{- end }}
 ---
 apiVersion: v1
 kind: Service

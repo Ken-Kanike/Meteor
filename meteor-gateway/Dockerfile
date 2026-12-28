@@ -32,5 +32,5 @@ EXPOSE 8000
 # Sized for a 512 MB free instance: a small heap, few threads, virtual threads for request handling.
 ENV JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=70 -XX:+UseSerialGC -Xss512k -XX:ReservedCodeCacheSize=64m" \
     LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD ["sh", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s CMD ["bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000"]
 ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]

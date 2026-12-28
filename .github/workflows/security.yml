@@ -1,0 +1,76 @@
+name: Security scans
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '30 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trivy:
+    name: Trivy (dependencies, secrets, config, images)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # The scanners run from their own release images, pinned by version.
+      TRIVY: aquasec/trivy:0.77.0
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Scan the repository
+        run: |
+          docker run --rm -v "$PWD:/src:ro" -v trivy-cache:/root/.cache "$TRIVY" fs \
+            --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --ignore-unfixed \
+            --skip-dirs /src/meteor-web/node_modules --exit-code 1 /src
+
+      - name: Build images
+        run: |
+          for module in meteor-api meteor-runner meteor-gateway meteor-web; do
+            docker build -q -f "$module/Dockerfile" -t "meteor/$module:scan" .
+          done
+
+      - name: Scan the images
+        run: |
+          for module in meteor-api meteor-runner meteor-gateway meteor-web; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache "$TRIVY" image \
+              --severity CRITICAL --ignore-unfixed --exit-code 1 "meteor/$module:scan"
+          done
+
+  zap:
+    name: OWASP ZAP api scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+
+      - name: Start the api and Postgres
+        run: |
+          docker compose up -d --build --wait api
+        env:
+          POSTGRES_PASSWORD: zap-scan-only
+          METRICS_KAFKA_ENABLED: 'false'
+
+      - name: Scan the api from its OpenAPI document
+        run: |
+          mkdir -p zap && chmod 777 zap
+          docker run --rm --network meteor_default -v "$PWD/zap:/zap/wrk:rw" zaproxy/zap-stable:2.17.0 \
+            zap-api-scan.py -t http://api:8080/v3/api-docs -f openapi -r report.html -J report.json -I
+
+      - name: Keep the ZAP report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: zap-report
+          path: zap/
+          retention-days: 14
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down
