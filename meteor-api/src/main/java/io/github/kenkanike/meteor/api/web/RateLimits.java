@@ -20,7 +20,7 @@ public class RateLimits {
     /** Kinds of limits. */
     public enum Limit {
         /** Ordinary web api calls: 120 a minute. */
-        API(() -> Bandwidth.builder().capacity(120).refillGreedy(120, Duration.ofMinutes(1)).build()),
+        API(() -> Bandwidth.builder().capacity(120).refillIntervally(120, Duration.ofMinutes(1)).build()),
         /** Ownership checks: 10 an hour, so Meteor isn't used to hammer DNS or other sites. */
         VERIFY(() -> Bandwidth.builder().capacity(10).refillIntervally(10, Duration.ofHours(1)).build()),
         /** Runner calls: 600 a minute, enough for long polls and once-a-second metrics. */
