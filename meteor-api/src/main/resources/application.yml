@@ -22,6 +22,10 @@ spring:
             client-id: ${GITHUB_CLIENT_ID:not-configured}
             client-secret: ${GITHUB_CLIENT_SECRET:not-configured}
             scope: read:user
+  servlet:
+    multipart:
+      max-file-size: 5MB
+      max-request-size: 6MB
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.yaml
     analytics-enabled: false
@@ -37,6 +41,7 @@ server:
         secure: ${SESSION_COOKIE_SECURE:true}
 
 meteor:
+  version: '@project.version@'
   web-origin: ${METEOR_WEB_ORIGIN:http://localhost:4200}
 
 management:
