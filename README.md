@@ -412,12 +412,12 @@ flowchart LR
 
 **Phase 4: runs and live results**
 
-- [ ] Run lifecycle and job queue
-- [ ] Ed25519-signed run manifests
-- [ ] Runner pulls jobs and verifies manifests
-- [ ] Ingest runner metrics and store rollups
-- [ ] Live results over Server-Sent Events
-- [ ] Scheduled cleanup of old metrics
+- [x] Run lifecycle and job queue
+- [x] Ed25519-signed run manifests
+- [x] Runner pulls jobs and verifies manifests
+- [x] Ingest runner metrics and store rollups
+- [x] Live results over Server-Sent Events
+- [x] Scheduled cleanup of old metrics
 
 **Phase 5: Kafka path and local stack**
 
@@ -529,6 +529,19 @@ docker run --rm -v "$PWD:/work" meteor-runner run --plan=/work/my-plan.json --co
 ```
 
 `--confirm-ownership` states that you own, or have permission to test, every host the plan calls. Add `--allow-scripts` to run a `.jmx` file that contains script elements. The command prints a table per request and exits with `1` when a pass rule fails or the run is stopped for errors.
+
+## Connecting a runner to the hosted service
+
+Pair a runner in the web app to get its token, then start it on your own machine. It makes outgoing requests only, so no ports need opening.
+
+```bash
+export METEOR_RUNNER_TOKEN=...   # the token shown once when you pair the runner
+docker run --rm -e METEOR_RUNNER_TOKEN meteor-runner connect --api=https://<your-api-host>
+```
+
+The runner refuses any job whose signed manifest does not verify, has expired, or does not match the test, and any test that calls a host the manifest does not list. A guard checks the final URL of every request, so variables can't send load elsewhere. Scripts in `.jmx` files run only when the runner itself was started with `--allow-scripts`.
+
+Live results stream to the browser from `/api/v1/runs/{id}/live` as server-sent events.
 
 ## Licence
 
