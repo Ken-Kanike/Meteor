@@ -23,6 +23,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,10 +46,13 @@ public class RunService {
     private final RunnerRepository runners;
     private final ManifestService manifests;
     private final AuditLog audit;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     public RunService(RunRepository runs, RunQueue queue, PlanService plans, TargetService targets,
-                      RunnerRepository runners, ManifestService manifests, AuditLog audit, Clock clock) {
+                      RunnerRepository runners, ManifestService manifests, AuditLog audit,
+                      ApplicationEventPublisher events, Clock clock) {
+        this.events = events;
         this.manifests = manifests;
         this.runs = runs;
         this.queue = queue;
@@ -154,6 +158,7 @@ public class RunService {
             case FINISHED -> run.finished(report.detail(), now);
             case FAILED -> run.failed(report.detail() == null ? "the runner could not run this test" : report.detail(), now);
         }
+        events.publishEvent(RunStatusChanged.of(run));
         return run;
     }
 
@@ -169,6 +174,7 @@ public class RunService {
         Run run = get(userId, runId);
         run.askToStop("stopped by the user", Instant.now(clock));
         audit.record(userId, "run.stop", runId.toString());
+        events.publishEvent(RunStatusChanged.of(run));
         return run;
     }
 
