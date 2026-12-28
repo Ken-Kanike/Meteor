@@ -1,0 +1,69 @@
+<p><a routerLink="/runs">← All runs</a></p>
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+
+@if (run(); as r) {
+  <div class="head">
+    <h1 class="page-title">Run <app-status-chip [status]="r.status" /></h1>
+    @if (active()) {
+      <button mat-stroked-button (click)="stop()" [disabled]="r.status === 'STOPPING'">Stop run</button>
+    }
+  </div>
+  <p class="muted">
+    {{ r.users }} users, {{ r.rampUpSeconds }} s ramp-up, {{ r.holdSeconds }} s at peak · started {{ r.createdAt | date: 'short' }}
+    @if (r.stopReason) {
+      · {{ r.stopReason }}
+    }
+  </p>
+
+  @if (r.status === 'QUEUED') {
+    <p role="status">Waiting for one of your runners to pick this up. Check that it's running with the command from the dashboard.</p>
+  }
+
+  @if (latest(); as l) {
+    <div class="now">
+      <div><strong>{{ l.rps }}</strong> requests in the last second</div>
+      <div><strong>{{ l.p95 }} ms</strong> p95</div>
+      <div><strong>{{ l.errors }}%</strong> errors</div>
+    </div>
+  }
+
+  <mat-card appearance="outlined" class="block">
+    <mat-card-header><mat-card-title>Response times</mat-card-title></mat-card-header>
+    <mat-card-content>
+      <app-line-chart
+        title="Response times per second"
+        unit="ms"
+        [labels]="series().labels"
+        [series]="[
+          { label: 'p50', values: series().p50, color: '#6c8ebf' },
+          { label: 'p95', values: series().p95, color: '#d79b00' },
+          { label: 'p99', values: series().p99, color: '#b85450' }
+        ]"
+      />
+    </mat-card-content>
+  </mat-card>
+
+  <div class="pair">
+    <mat-card appearance="outlined">
+      <mat-card-header><mat-card-title>Requests per second</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <app-line-chart title="Requests per second" [labels]="series().labels"
+          [series]="[{ label: 'requests', values: series().rps, color: '#3f7f5f' }]" />
+      </mat-card-content>
+    </mat-card>
+    <mat-card appearance="outlined">
+      <mat-card-header><mat-card-title>Errors</mat-card-title></mat-card-header>
+      <mat-card-content>
+        <app-line-chart title="Error rate per second" unit="%" [labels]="series().labels"
+          [series]="[{ label: 'errors', values: series().errorPercent, color: '#b85450' }]" />
+      </mat-card-content>
+    </mat-card>
+  </div>
+
+  @if (!active()) {
+    <p><a mat-flat-button [routerLink]="['/runs', r.id, 'report']">Read the report</a></p>
+  }
+}

@@ -27,5 +27,17 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/plans/plan-detail.page').then((m) => m.PlanDetailPage),
     title: 'Plan · Meteor',
   },
+  {
+    path: 'runs',
+    canActivate: [signedIn],
+    loadComponent: () => import('./pages/runs/runs.page').then((m) => m.RunsPage),
+    title: 'Runs · Meteor',
+  },
+  {
+    path: 'runs/:id',
+    canActivate: [signedIn],
+    loadComponent: () => import('./pages/runs/run-detail.page').then((m) => m.RunDetailPage),
+    title: 'Run · Meteor',
+  },
   { path: '**', redirectTo: '' },
 ];
