@@ -1,8 +1,17 @@
 package io.github.kenkanike.meteor.api.runner;
 
+import io.github.kenkanike.meteor.api.run.RunJob;
+import io.github.kenkanike.meteor.api.run.RunService;
 import io.github.kenkanike.meteor.api.security.RunnerAuthentication;
+import java.time.Duration;
+import java.util.Optional;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -13,11 +22,54 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/runner")
 public class RunnerApiController {
 
+    private final RunService runs;
+    private final Duration longPoll;
+
+    public RunnerApiController(RunService runs, @Value("${meteor.runner.long-poll:25s}") Duration longPoll) {
+        this.runs = runs;
+        this.longPoll = longPoll;
+    }
+
     @GetMapping("/whoami")
     public WhoAmI whoami(RunnerAuthentication runner) {
         return new WhoAmI(runner.runnerId());
     }
 
+    /**
+     * Waits up to the long-poll time for a run. Answers 204 when nothing is queued.
+     *
+     * @param runner the calling runner
+     * @return the job, or 204
+     * @throws InterruptedException if the wait is interrupted
+     */
+    @GetMapping("/jobs/next")
+    public ResponseEntity<RunJob> next(RunnerAuthentication runner) throws InterruptedException {
+        long deadline = System.nanoTime() + longPoll.toNanos();
+        do {
+            Optional<RunJob> job = runs.claimNext(runner.runnerId(), runner.userId());
+            if (job.isPresent()) {
+                return ResponseEntity.ok(job.get());
+            }
+            Thread.sleep(1000);
+        } while (System.nanoTime() < deadline);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/runs/{id}/status")
+    public StatusAnswer status(RunnerAuthentication runner, @PathVariable UUID id,
+                               @RequestBody RunService.StatusReport report) {
+        runs.report(runner.runnerId(), id, report);
+        return new StatusAnswer(runs.shouldStop(runner.runnerId(), id));
+    }
+
     public record WhoAmI(UUID runnerId) {
+    }
+
+    /**
+     * Reply to a status report.
+     *
+     * @param stop whether the runner should stop the run now
+     */
+    public record StatusAnswer(boolean stop) {
     }
 }
