@@ -43,6 +43,7 @@ public final class JmeterPlanConverter {
         if (userAgent == null || userAgent.isBlank()) {
             throw new IllegalArgumentException("userAgent must not be blank");
         }
+        JmeterEnvironment.ensureInitialized();
         TestPlan testPlan = new TestPlan(plan.name());
         describe(testPlan, "org.apache.jmeter.control.gui.TestPlanGui", TestPlan.class);
         testPlan.setFunctionalMode(false);

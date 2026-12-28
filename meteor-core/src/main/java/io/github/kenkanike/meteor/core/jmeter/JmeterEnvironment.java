@@ -49,6 +49,11 @@ public final class JmeterEnvironment {
             JMeterUtils.setJMeterHome(dir.toString());
             JMeterUtils.loadJMeterProperties(bin.resolve("jmeter.properties").toString());
             JMeterUtils.initLocale();
+            // Meteor runs JMeter inside a long-lived process, so JMeter must never end the JVM itself.
+            JMeterUtils.setProperty("jmeterengine.stopfail.system.exit", "false");
+            JMeterUtils.setProperty("jmeterengine.force.system.exit", "false");
+            JMeterUtils.setProperty("jmeterengine.remote.system.exit", "false");
+            JMeterUtils.setProperty("server.exitaftertest", "false");
             home = dir;
             return home;
         } catch (IOException e) {
