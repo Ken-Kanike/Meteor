@@ -401,14 +401,14 @@ flowchart LR
 
 **Phase 3: api basics**
 
-- [ ] PostgreSQL schema with Liquibase
-- [ ] GitHub sign-in with Spring Security
-- [ ] Runner pairing tokens
-- [ ] Host ownership checks by DNS and well-known file
-- [ ] SSRF-safe fetcher for ownership checks
-- [ ] Plan CRUD with `.jmx` import and export
-- [ ] OpenAPI docs with springdoc
-- [ ] Rate limits with Bucket4j
+- [x] PostgreSQL schema with Liquibase
+- [x] GitHub sign-in with Spring Security
+- [x] Runner pairing tokens
+- [x] Host ownership checks by DNS and well-known file
+- [x] SSRF-safe fetcher for ownership checks
+- [x] Plan CRUD with `.jmx` import and export
+- [x] OpenAPI docs with springdoc
+- [x] Rate limits with Bucket4j
 
 **Phase 4: runs and live results**
 
@@ -500,6 +500,17 @@ Requirements: Java 21. The Maven wrapper downloads Maven itself.
 ```bash
 ./mvnw verify
 ```
+
+### Running the api locally
+
+The api needs PostgreSQL. With Docker running:
+
+```bash
+docker run -d --name meteor-db -e POSTGRES_DB=meteor -e POSTGRES_USER=meteor -e POSTGRES_PASSWORD=meteor -p 5432:5432 postgres:17-alpine
+SPRING_DATASOURCE_PASSWORD=meteor SESSION_COOKIE_SECURE=false ./mvnw -pl meteor-api -am spring-boot:run
+```
+
+Tests start their own PostgreSQL with Testcontainers, so `./mvnw verify` only needs Docker. The OpenAPI documents are served at `/v3/api-docs/web` and `/v3/api-docs/runner`, and the Swagger UI at `/swagger-ui.html`.
 
 ### Running a test offline
 
