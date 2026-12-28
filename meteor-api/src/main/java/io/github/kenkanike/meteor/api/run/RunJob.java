@@ -12,8 +12,9 @@ import java.util.UUID;
  * @param content plan JSON or {@code .jmx} XML
  * @param hosts hosts the runner may send requests to
  * @param caps limits the runner must enforce
+ * @param manifest the signed manifest covering the hosts, caps and content; the runner trusts only this
  */
-public record RunJob(UUID runId, Kind kind, String content, Set<String> hosts, RunCaps caps) {
+public record RunJob(UUID runId, Kind kind, String content, Set<String> hosts, RunCaps caps, String manifest) {
 
     /** Test formats a job can carry. */
     public enum Kind {

@@ -85,6 +85,7 @@ class RunLifecycleTest {
         assertThat(job).isPresent();
         assertThat(job.get().hosts()).containsExactly("shop.example.com");
         assertThat(job.get().kind()).isEqualTo(RunJob.Kind.PLAN);
+        assertThat(job.get().manifest().split("\\.")).hasSize(3);
         assertThat(runs.claimNext(runner.getId(), user)).isEmpty();
 
         runs.report(runner.getId(), run.getId(), new RunService.StatusReport(RunService.StatusReport.State.RUNNING, null));

@@ -1,6 +1,7 @@
 package io.github.kenkanike.meteor.api.run;
 
 import io.github.kenkanike.meteor.api.audit.AuditLog;
+import io.github.kenkanike.meteor.api.manifest.ManifestService;
 import io.github.kenkanike.meteor.api.plan.PlanService;
 import io.github.kenkanike.meteor.api.plan.StoredPlan;
 import io.github.kenkanike.meteor.api.runner.RunnerRepository;
@@ -42,11 +43,13 @@ public class RunService {
     private final PlanService plans;
     private final TargetService targets;
     private final RunnerRepository runners;
+    private final ManifestService manifests;
     private final AuditLog audit;
     private final Clock clock;
 
     public RunService(RunRepository runs, RunQueue queue, PlanService plans, TargetService targets,
-                      RunnerRepository runners, AuditLog audit, Clock clock) {
+                      RunnerRepository runners, ManifestService manifests, AuditLog audit, Clock clock) {
+        this.manifests = manifests;
         this.runs = runs;
         this.queue = queue;
         this.plans = plans;
@@ -123,10 +126,14 @@ public class RunService {
         return queue.claim(runnerId, userId).map(runId -> {
             Run run = runs.findById(runId).orElseThrow();
             StoredPlan plan = plans.get(userId, run.getPlanId());
-            Set<String> verified = targets.verifiedHosts(userId);
             RunJob.Kind kind = plan.isJmx() ? RunJob.Kind.JMX : RunJob.Kind.PLAN;
             String content = plan.isJmx() ? plan.getJmxXml() : plan.getPlanJson();
-            return new RunJob(runId, kind, content, verified, RunCaps.HOSTED);
+            Set<String> needed = plan.isJmx() ? plans.inspect(userId, plan.getId()).hosts()
+                    : PlanJson.read(content).hosts();
+            Set<String> allowed = new TreeSet<>(needed);
+            allowed.retainAll(targets.verifiedHosts(userId));
+            String manifest = manifests.issue(runId, userId, allowed, RunCaps.HOSTED, content);
+            return new RunJob(runId, kind, content, allowed, RunCaps.HOSTED, manifest);
         });
     }
 
