@@ -3,6 +3,8 @@ package io.github.kenkanike.meteor.api.ai;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,6 +12,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
@@ -38,8 +41,16 @@ public class AiGateway {
     private final List<AiProvider> providers;
     private final Map<String, CircuitBreaker> breakers = new LinkedHashMap<>();
 
+    private final MeterRegistry meters;
+
     public AiGateway(List<AiProvider> providers) {
+        this(providers, new SimpleMeterRegistry());
+    }
+
+    @Autowired
+    public AiGateway(List<AiProvider> providers, MeterRegistry meters) {
         this.providers = providers;
+        this.meters = meters;
         providers.forEach(p -> breakers.put(p.name(), CircuitBreaker.of("ai-" + p.name(), BREAKER)));
     }
 
@@ -74,14 +85,22 @@ public class AiGateway {
         for (AiProvider provider : providers) {
             CircuitBreaker breaker = breakers.get(provider.name());
             try {
-                return breaker.executeSupplier(() -> call(provider, system, user, json));
+                AiAnswer answer = breaker.executeSupplier(() -> call(provider, system, user, json));
+                count(provider, "success");
+                return answer;
             } catch (CallNotPermittedException e) {
+                count(provider, "skipped");
                 LOG.info("Skipping AI provider {} while its circuit is open", provider.name());
             } catch (RuntimeException e) {
+                count(provider, "failure");
                 LOG.warn("AI provider {} failed: {}", provider.name(), e.getClass().getSimpleName());
             }
         }
         throw new AiUnavailableException("the AI providers could not answer just now");
+    }
+
+    private void count(AiProvider provider, String outcome) {
+        meters.counter("meteor.ai.calls", "provider", provider.name(), "outcome", outcome).increment();
     }
 
     private static AiAnswer call(AiProvider provider, String system, String user, boolean json) {

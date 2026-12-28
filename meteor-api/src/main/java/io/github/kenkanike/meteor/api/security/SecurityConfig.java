@@ -52,7 +52,7 @@ public class SecurityConfig {
 
         http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health/**", "/.well-known/**", "/v3/api-docs/**",
+                        .requestMatchers("/actuator/health/**", "/actuator/prometheus", "/.well-known/**", "/v3/api-docs/**",
                                 "/swagger-ui/**", "/swagger-ui.html", "/error").permitAll()
                         .anyRequest().authenticated())
                 .oauth2Login(login -> login

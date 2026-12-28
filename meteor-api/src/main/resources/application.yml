@@ -82,8 +82,24 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        # The hosted service shows health only. Compose and Kubernetes add prometheus, on a private network.
+        include: ${METRICS_ENDPOINTS:health}
   endpoint:
     health:
       probes:
         enabled: true
+  metrics:
+    tags:
+      application: meteor-api
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  tracing:
+    sampling:
+      probability: ${TRACING_SAMPLE_RATE:0.1}
+  # Traces are exported only when MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT is set, such as to a
+  # local collector or Grafana Cloud.
+  otlp:
+    metrics:
+      export:
+        enabled: false
