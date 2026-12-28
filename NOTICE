@@ -1,0 +1,15 @@
+Meteor
+Copyright (c) 2026 the Meteor contributors
+
+Meteor is released under the MIT License (see LICENSE).
+
+This product bundles Apache JMeter, developed at The Apache Software Foundation
+(https://www.apache.org/) and licensed under the Apache License, Version 2.0.
+Apache JMeter's own LICENSE and NOTICE files ship inside its jar files, which are
+included unchanged in the Meteor runner image.
+
+Apache, Apache JMeter and JMeter are trademarks of The Apache Software Foundation.
+Meteor is an independent project and is not endorsed by The Apache Software Foundation.
+
+This product also includes HdrHistogram (public domain / BSD 2-Clause) and
+Spring Boot (Apache License 2.0).

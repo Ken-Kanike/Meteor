@@ -51,7 +51,8 @@ public class RunnerCommand implements ApplicationRunner, ExitCodeGenerator {
         List<String> words = args.getNonOptionArgs();
         if (words.isEmpty() || !words.get(0).equals("run")) {
             out.print(USAGE);
-            exitCode = words.isEmpty() ? 0 : OfflineRun.NOT_STARTED;
+            boolean askedForHelp = words.isEmpty() || args.containsOption("help");
+            exitCode = askedForHelp ? 0 : OfflineRun.NOT_STARTED;
             return;
         }
         try {
