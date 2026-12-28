@@ -393,11 +393,11 @@ flowchart LR
 
 **Phase 2: runner**
 
-- [ ] Run a plan headless with embedded JMeter
-- [ ] Per-second percentiles with a sample listener
-- [ ] Command line with offline mode and summary table
-- [ ] Automatic stop on high error rate
-- [ ] Runner Docker image on GHCR
+- [x] Run a plan headless with embedded JMeter
+- [x] Per-second percentiles with a sample listener
+- [x] Command line with offline mode and summary table
+- [x] Automatic stop on high error rate
+- [x] Runner Docker image on GHCR
 
 **Phase 3: api basics**
 
@@ -500,6 +500,24 @@ Requirements: Java 21. The Maven wrapper downloads Maven itself.
 ```bash
 ./mvnw verify
 ```
+
+### Running a test offline
+
+The runner can run a Meteor plan or a `.jmx` file straight from disk, with no hosted service:
+
+```bash
+./mvnw -pl meteor-runner -am -DskipTests package
+java -jar meteor-runner/target/meteor-runner-*.jar run --plan=my-plan.json --confirm-ownership
+```
+
+Or with Docker:
+
+```bash
+docker build -f meteor-runner/Dockerfile -t meteor-runner .
+docker run --rm -v "$PWD:/work" meteor-runner run --plan=/work/my-plan.json --confirm-ownership
+```
+
+`--confirm-ownership` states that you own, or have permission to test, every host the plan calls. Add `--allow-scripts` to run a `.jmx` file that contains script elements. The command prints a table per request and exits with `1` when a pass rule fails or the run is stopped for errors.
 
 ## Licence
 
