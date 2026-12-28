@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Ken-Kanike/Meteor/schema/meteor-plan.schema.json",
+  "title": "Meteor plan",
+  "description": "A Meteor load test: user journeys, load shape and pass rules.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "scenarios", "load"],
+  "properties": {
+    "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+    "scenarios": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 20,
+      "items": { "$ref": "#/$defs/scenario" }
+    },
+    "load": { "$ref": "#/$defs/load" },
+    "criteria": {
+      "type": "array",
+      "maxItems": 10,
+      "items": { "$ref": "#/$defs/criterion" }
+    }
+  },
+  "$defs": {
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "weight", "steps"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "weight": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": { "$ref": "#/$defs/step" }
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "method", "url"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "method": { "enum": ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"] },
+        "url": { "type": "string", "format": "uri", "pattern": "^https?://" },
+        "headers": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "body": { "type": ["string", "null"], "maxLength": 65536 },
+        "thinkTimeMs": { "type": "integer", "minimum": 0, "maximum": 60000 }
+      }
+    },
+    "load": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["users", "rampUpSeconds", "holdSeconds"],
+      "properties": {
+        "users": { "type": "integer", "minimum": 1 },
+        "rampUpSeconds": { "type": "integer", "minimum": 0 },
+        "holdSeconds": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "criterion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["metric", "max"],
+      "properties": {
+        "metric": { "enum": ["P95_MS", "P99_MS", "ERROR_RATE_PERCENT"] },
+        "max": { "type": "number", "minimum": 0 }
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "Checkout flow",
+  "scenarios": [
+    {
+      "name": "Browse and buy",
+      "weight": 3,
+      "steps": [
+        { "name": "List products", "method": "GET", "url": "https://shop.example.com/api/products", "thinkTimeMs": 1500 },
+        {
+          "name": "Add to cart",
+          "method": "POST",
+          "url": "https://shop.example.com/api/cart",
+          "headers": { "Content-Type": "application/json" },
+          "body": "{\"productId\": 7, \"quantity\": 1}",
+          "thinkTimeMs": 800
+        }
+      ]
+    },
+    {
+      "name": "Just browse",
+      "weight": 1,
+      "steps": [
+        { "name": "Home page", "method": "GET", "url": "https://www.example.com/" }
+      ]
+    }
+  ],
+  "load": { "users": 300, "rampUpSeconds": 120, "holdSeconds": 300 },
+  "criteria": [
+    { "metric": "P95_MS", "max": 800 },
+    { "metric": "ERROR_RATE_PERCENT", "max": 1 }
+  ]
+}
