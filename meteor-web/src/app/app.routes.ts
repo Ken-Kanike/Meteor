@@ -9,5 +9,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/dashboard/dashboard.page').then((m) => m.DashboardPage),
     title: 'Dashboard · Meteor',
   },
+  {
+    path: 'hosts',
+    canActivate: [signedIn],
+    loadComponent: () => import('./pages/hosts/hosts.page').then((m) => m.HostsPage),
+    title: 'Hosts · Meteor',
+  },
   { path: '**', redirectTo: '' },
 ];

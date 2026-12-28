@@ -1,0 +1,38 @@
+.block {
+  margin-bottom: 1rem;
+}
+
+.add {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+
+  .grow {
+    flex: 1 1 18rem;
+  }
+}
+
+.challenge pre {
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.actions,
+.row-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.list {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+  }
+}
