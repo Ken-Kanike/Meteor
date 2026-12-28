@@ -143,7 +143,7 @@ public final class JmxFiles {
         }
     }
 
-    private static Document parseSafely(String xml) {
+    static Document parseSafely(String xml) {
         if (xml == null || xml.isBlank()) {
             throw new JmxRejectedException("the .jmx file is empty");
         }

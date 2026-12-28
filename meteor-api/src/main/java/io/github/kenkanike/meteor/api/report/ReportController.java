@@ -10,15 +10,22 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Plain-language reports for finished runs.
+ * Plain-language reports for finished runs and explanations of uploaded .jmx files.
  */
 @RestController
 public class ReportController {
 
     private final ReportService reports;
+    private final JmxExplainService explanations;
 
-    public ReportController(ReportService reports) {
+    public ReportController(ReportService reports, JmxExplainService explanations) {
         this.reports = reports;
+        this.explanations = explanations;
+    }
+
+    @PostMapping("/api/v1/plans/{id}/explanation")
+    public ReportView explain(@AuthenticationPrincipal MeteorPrincipal me, @PathVariable UUID id) {
+        return ReportView.of(explanations.explain(me.userId(), id));
     }
 
     @PostMapping("/api/v1/runs/{id}/report")
