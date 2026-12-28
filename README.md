@@ -385,11 +385,11 @@ flowchart LR
 
 **Phase 1: core library**
 
-- [ ] Meteor plan model and JSON schema
-- [ ] Convert Meteor plans to JMeter test trees
-- [ ] Load and validate `.jmx` files with scripting elements flagged
-- [ ] Run caps and host allow-list checks
-- [ ] PIT mutation testing and ArchUnit rules
+- [x] Meteor plan model and JSON schema
+- [x] Convert Meteor plans to JMeter test trees
+- [x] Load and validate `.jmx` files with scripting elements flagged
+- [x] Run caps and host allow-list checks
+- [x] PIT mutation testing and ArchUnit rules
 
 **Phase 2: runner**
 
