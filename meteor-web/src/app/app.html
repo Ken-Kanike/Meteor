@@ -1,0 +1,25 @@
+<mat-toolbar class="bar">
+  <a routerLink="/" class="brand">Meteor</a>
+  @if (auth.signedIn()) {
+    <nav>
+      <a mat-button routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
+      <a mat-button routerLink="/hosts" routerLinkActive="active">Hosts</a>
+      <a mat-button routerLink="/plans" routerLinkActive="active">Plans</a>
+      <a mat-button routerLink="/runs" routerLinkActive="active">Runs</a>
+    </nav>
+    <span class="spacer"></span>
+    <span class="who">{{ auth.me()?.login }}</span>
+    <button mat-button (click)="signOut()">Sign out</button>
+  } @else {
+    <span class="spacer"></span>
+    <button mat-button (click)="auth.signIn()">Sign in</button>
+  }
+</mat-toolbar>
+
+<main>
+  <router-outlet />
+</main>
+
+<footer>
+  Meteor is open source under the MIT License. It drives Apache JMeter, a project of the Apache Software Foundation.
+</footer>

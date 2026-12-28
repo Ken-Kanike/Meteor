@@ -1,0 +1,32 @@
+.hero {
+  max-width: 44rem;
+  margin: 4rem auto 3rem;
+  text-align: center;
+
+  h1 {
+    font: var(--mat-sys-display-small);
+    margin-bottom: 1rem;
+  }
+
+  p {
+    font: var(--mat-sys-body-large);
+    color: var(--mat-sys-on-surface-variant);
+    margin-bottom: 2rem;
+  }
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1.5rem;
+  max-width: 64rem;
+  margin: 0 auto 4rem;
+
+  h2 {
+    font: var(--mat-sys-title-medium);
+  }
+
+  p {
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
