@@ -79,7 +79,6 @@ export interface AiStatus {
   providers: Record<string, string>;
 }
 
-export type AiProviderName = 'gemini' | 'groq';
 
 export interface KeyCheck {
   ok: boolean;

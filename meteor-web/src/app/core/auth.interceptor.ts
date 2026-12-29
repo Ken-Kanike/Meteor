@@ -2,6 +2,7 @@ import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, from, switchMap, throwError } from 'rxjs';
+import { AI_FIRST_HEADER, AI_PROVIDERS } from './ai-providers';
 import { AuthService } from './auth.service';
 import { KeyVault } from './key-vault.service';
 
@@ -11,9 +12,6 @@ const AI_CALLS = [
   /^\/api\/v1\/runs\/[^/]+\/report$/,
   /^\/api\/v1\/plans\/[^/]+\/explanation$/,
 ];
-
-/** Header for each provider's key; the api reads these and never stores them. */
-export const AI_KEY_HEADERS = { gemini: 'X-Meteor-Gemini-Key', groq: 'X-Meteor-Groq-Key' } as const;
 
 /**
  * Adds the Clerk session token to api calls, and the person's unlocked AI keys to the calls that use AI. Sends people
@@ -30,11 +28,15 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const aiHeaders: Record<string, string> = {};
   if (AI_CALLS.some((pattern) => pattern.test(path))) {
     const keys = vault.keys();
-    for (const [provider, header] of Object.entries(AI_KEY_HEADERS)) {
-      const key = keys[provider as keyof typeof AI_KEY_HEADERS];
+    for (const { name, header } of AI_PROVIDERS) {
+      const key = keys[name];
       if (key && !req.headers.has(header)) {
         aiHeaders[header] = key;
       }
+    }
+    const first = vault.first();
+    if (first) {
+      aiHeaders[AI_FIRST_HEADER] = first;
     }
   }
   return from(auth.token()).pipe(

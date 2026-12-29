@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { AiProviderName, keyHeader } from './ai-providers';
 import {
-  AiProviderName,
   AiStatus,
   Challenge,
   Draft,
@@ -148,11 +148,10 @@ export class ApiService {
 
   /** Tries a key with one tiny call. The key goes in its header for that call only; the api never stores it. */
   checkAiKey(provider: AiProviderName, apiKey: string): Observable<KeyCheck> {
-    const header = provider === 'gemini' ? 'X-Meteor-Gemini-Key' : 'X-Meteor-Groq-Key';
     return this.http.post<KeyCheck>(
       `${this.base}/ai/key-check/${provider}`,
       {},
-      { headers: { [header]: apiKey } },
+      { headers: { [keyHeader(provider)]: apiKey } },
     );
   }
 }

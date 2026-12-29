@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { AI_PROVIDERS, AiProviderName } from './ai-providers';
 import { AuthService } from './auth.service';
-import { AiProviderName } from './models';
 
 export type VaultState = 'none' | 'locked' | 'unlocked';
 
@@ -11,6 +11,8 @@ interface StoredVault {
   iv: string;
   data: string;
   saved: Partial<Record<AiProviderName, string>>;
+  /** The provider to try first, when the person chose one. */
+  first?: AiProviderName;
 }
 
 type Keys = Partial<Record<AiProviderName, string>>;
@@ -23,7 +25,7 @@ const toB64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes));
 const fromB64 = (text: string) => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 
 /**
- * Keeps each person's Gemini and Groq keys in this browser only. The keys are sealed with AES-256-GCM under a key
+ * Keeps each person's AI keys in this browser only. The keys are sealed with AES-256-GCM under a key
  * derived from their passphrase with PBKDF2, and stored in local storage. Meteor's server never stores them: once
  * unlocked for this tab, the keys are sent with AI requests only, and forgotten when the tab closes or is locked.
  */
@@ -41,6 +43,12 @@ export class KeyVault {
   /** When each provider's key was saved; readable while locked, because it holds no key. */
   readonly saved = computed(() => this.record()?.saved ?? {});
   readonly hasKeys = computed(() => Object.keys(this.saved()).length > 0);
+  /** The provider tried first: the person's choice while its key is saved, or the first saved one in Meteor's order. */
+  readonly first = computed<AiProviderName | null>(() => {
+    const saved = this.saved();
+    const chosen = this.record()?.first;
+    return chosen && saved[chosen] ? chosen : (AI_PROVIDERS.find((p) => saved[p.name])?.name ?? null);
+  });
   /** True when AI requests can carry a key right now. */
   readonly ready = computed(() => !!this.open() && Object.keys(this.open()!).length > 0);
 
@@ -100,6 +108,14 @@ export class KeyVault {
     await this.write(keys, fromB64(this.record()!.salt), saved);
   }
 
+  /** Remembers which provider to try first. No key changes, so this works while locked too. */
+  useFirst(provider: AiProviderName): void {
+    const record = this.record();
+    if (record && this.userId) {
+      this.keep({ ...record, first: provider });
+    }
+  }
+
   /** Removes every saved key and the passphrase from this browser, such as after a forgotten passphrase. */
   forget(): void {
     if (this.userId) {
@@ -133,10 +149,15 @@ export class KeyVault {
       iv: toB64(iv),
       data: toB64(new Uint8Array(sealed)),
       saved,
+      first: this.record()?.first,
     };
+    this.keep(record);
+    this.open.set(keys);
+  }
+
+  private keep(record: StoredVault): void {
     localStorage.setItem(STORE_PREFIX + this.userId, JSON.stringify(record));
     this.record.set(record);
-    this.open.set(keys);
   }
 
   private switchUser(id: string | null): void {

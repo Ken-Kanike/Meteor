@@ -55,4 +55,20 @@ describe('KeyVault', () => {
     expect(v.state()).toBe('none');
     expect(localStorage.getItem('meteor-ai-keys.user_vault')).toBeNull();
   });
+
+  it('tries the chosen provider first, and falls back when its key is removed', async () => {
+    const v = vault();
+    expect(v.first()).toBeNull();
+    await v.create('another passphrase');
+    await v.save('openai', 'sk-plain_key_value_0001');
+    await v.save('groq', 'gsk_plain_key_value_0002');
+    expect(v.first()).toBe('groq');
+
+    v.useFirst('openai');
+    expect(vault().first()).toBe('openai');
+    await v.save('gemini', 'AIza_plain_key_value_0003');
+    expect(v.first()).toBe('openai');
+    await v.remove('openai');
+    expect(v.first()).toBe('gemini');
+  });
 });
