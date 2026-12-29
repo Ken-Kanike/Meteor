@@ -13,7 +13,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
   `GROQ_API_KEY` and `AI_DAILY_CALLS_TOTAL` are gone; the per-person daily guard now defaults to 50.
 - The web app has a new design built around Meteor's logo: a landing page in front of a 3D space scene, one bar of
   navigation across the top, and matching light and dark themes for the signed-in app.
-- The signed-in app is black, white and grey, with colour kept for results that passed, need attention or failed.
+- The signed-in app is black by default, with a light theme one press away. Colour is kept for results that passed,
+  need attention or failed.
 - The landing page explains Meteor with a chart visitors can drag, real examples of each step and a real screen.
 - AI requests use `gemini-3.8-flash` and `openai/gpt-oss-120b`, because Groq retired Llama 3.3 70B and Google closed
   Gemini 2.5 to new users.
@@ -29,6 +30,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- AI keys from OpenAI, Anthropic Claude, OpenRouter, Mistral and DeepSeek, beside Gemini and Groq, and a choice of
+  which one is tried first.
 - A live server status on the landing page, and a notice when the free server is waking up.
 - A Settings page where each person adds, tests, replaces and removes their own AI keys. Keys stay in their
   browser, sealed with AES-256-GCM under a passphrase, and are sent only with their own AI requests; the server

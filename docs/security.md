@@ -25,14 +25,14 @@ tokens are shown once and stored only as SHA-256 hashes; users can revoke them.
 
 ## AI keys
 
-Meteor's server never stores anyone's AI key. Each person adds their own Gemini or Groq key on the Settings page,
-and it stays in their browser:
+Meteor's server never stores anyone's AI key. Each person adds their own provider keys on the Settings page,
+and they stay in their browser:
 
 - The browser derives an AES-256-GCM key from the person's passphrase with PBKDF2-SHA256 (600,000 rounds and a
   random salt) and seals the AI keys with it in local storage, one record per Clerk user. The passphrase itself is
   never stored or sent anywhere.
 - Unlocked keys live only in the page's memory, until the tab closes or the person presses Lock now.
-- The web app adds them, as `X-Meteor-Gemini-Key` and `X-Meteor-Groq-Key`, only to calls that use AI: plan drafts,
+- The web app adds them, each in its own header such as `X-Meteor-Groq-Key`, only to calls that use AI: plan drafts,
   run reports, `.jmx` explanations, the AI status and the key check. Every call goes over HTTPS.
 - The api uses a key for that one request. It never writes it to the database, the audit log or the logs, never
   returns it, and logs a provider failure by its exception type only.

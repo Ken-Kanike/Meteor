@@ -10,7 +10,7 @@
 This guide puts the database on Neon, sign-in on Clerk, the api on Render and the web app on Vercel, all on free
 plans. Do the steps in order: each one gives you a value that a later step needs.
 
-Nobody needs a shared AI key. Each person adds their own free Gemini or Groq key on Meteor's Settings page; it
+Nobody needs a shared AI key. Each person adds their own key, such as a free Gemini or Groq one, on Meteor's Settings page; it
 stays in their browser, locked with their passphrase, and is sent only with their own AI requests. Secrets go into
 each host's settings, never into the repository.
 

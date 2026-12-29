@@ -17,7 +17,7 @@ flowchart LR
     dev(["Developer"]) -->|browser| web["Web app<br/>Angular"]
     web -->|/api, same origin| api["Meteor api<br/>Spring Boot"]
     api --> db[("PostgreSQL")]
-    api -->|prompts with redacted data| ai["Gemini, Groq"]
+    api -->|prompts with redacted data| ai["The person's AI provider"]
     runner["Runner<br/>on the developer's machine"] -->|outgoing HTTPS only| api
     runner -->|load| target["Developer's own service"]
     api -->|ownership check| target

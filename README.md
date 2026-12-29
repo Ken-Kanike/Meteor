@@ -56,7 +56,7 @@ Meteor tells developers whether their app or API will hold up when many people u
 - Heavy load never runs on Meteor's servers: the runner runs on the user's machine and only makes outgoing calls.
 - AI never writes JMeter XML. It writes a small JSON plan that Java code validates and converts, so a bad answer can't produce a broken or dangerous test.
 - Kafka carries live results in the full local stack. The hosted site uses plain HTTPS for the same job, because no reliable free hosted Kafka exists today.
-- Every hosted part runs on a free tier: Render, Neon, Vercel, Clerk and GitHub. Each person brings their own free Gemini or Groq key.
+- Every hosted part runs on a free tier: Render, Neon, Vercel, Clerk and GitHub. Each person brings their own AI key; Gemini and Groq have free ones.
 
 ## Architecture
 
@@ -68,7 +68,7 @@ flowchart LR
         web["Web app<br/>Angular on Vercel<br/>Plans, live charts"]
         api["API<br/>Spring Boot on Render<br/>Queue, checks, AI<br/>Signs run manifests"]
         db[("PostgreSQL<br/>Neon free tier")]
-        ai["AI models<br/>Gemini, Groq backup"]
+        ai["AI models<br/>Their own AI provider"]
     end
     subgraph machine["User's machine"]
         runner["Runner (Docker)<br/>Embedded JMeter<br/>Outbound calls only<br/>Enforces caps"]
@@ -90,7 +90,7 @@ flowchart LR
 | PostgreSQL | Neon free tier | Users, targets, plans, runs, rolled-up metrics, reports | Render's free Postgres is deleted after 30 days; Neon's isn't |
 | Kafka | Local Docker stack and Kubernetes | Carries live metrics from runner to api | Event-driven path; hosted mode uses HTTPS instead |
 | `meteor-gateway` (Spring Cloud Gateway) | Local Docker stack and Kubernetes | Single entry point, routing, rate limits | Keeps the hosted setup to one service |
-| Gemini, with Groq as fallback | Google and Groq free APIs | Plan drafting, report writing, `.jmx` explaining | Two free providers, so one running out doesn't stop the feature |
+| The person's own AI provider | Gemini, Groq, OpenRouter, Mistral, OpenAI, Claude or DeepSeek | Plan drafting, report writing, `.jmx` explaining | Free tiers go first, and one running out doesn't stop the feature |
 
 ### How a run flows
 
@@ -159,7 +159,7 @@ flowchart LR
 | Messaging | Apache Kafka with Spring for Apache Kafka | Event-driven path for live metrics |
 | Gateway | Spring Cloud Gateway | One entry point with routing and limits |
 | Resilience | Resilience4j circuit breakers and retries, Bucket4j rate limits | Keeps free-tier providers from failing the whole app |
-| AI | Spring AI 2.x with Google Gemini and Groq | AI kept inside the Java codebase |
+| AI | Spring AI 2.x with seven providers, on the person's own key | AI kept inside the Java codebase |
 | Load engine | Apache JMeter 5.6.3 through its Java API | Proven engine; existing `.jmx` files keep working |
 | API contracts | OpenAPI 3 (springdoc for Meteor's API, swagger-parser for user specs) | One spec drives docs and checks |
 | Frontend | Angular (standalone components, signals), Angular Material, Chart.js, Three.js | Typed, structured frontend with fast live charts |
@@ -265,7 +265,7 @@ Three AI features, all through Spring AI. The rule throughout: Java code measure
 
 **Staying within free limits:**
 
-- Gemini is tried first and Groq takes over when it fails. Both speak the OpenAI chat API, so one Spring AI client covers both. A provider is used only when its key is set in the host environment.
+- Seven providers work: Gemini, Groq, OpenRouter, Mistral, OpenAI, Claude and DeepSeek. All speak the OpenAI chat API, so one Spring AI client covers them. Free ones are tried first unless the person picks another, and a provider is used only when the person has saved a key for it.
 - Each user gets 20 AI requests a day and the server 200, reset at midnight UTC. Reports and explanations are stored by a hash of their input, so asking again is free.
 - A Resilience4j circuit breaker per provider skips a failing provider for two minutes. With AI off or used up, reports and explanations fall back to written templates and the rest of Meteor keeps working.
 
@@ -328,7 +328,7 @@ No key, password or token is ever committed. Every secret lives only in the host
 | `SPRING_DATASOURCE_URL`, `_USERNAME`, `_PASSWORD` | Render environment settings |
 | `CLERK_ISSUER`, `METEOR_WEB_ORIGIN` | Render environment settings (not secret) |
 | `CLERK_PUBLISHABLE_KEY` | Vercel environment variables (public by design) |
-| Each person's Gemini or Groq key | Their own browser, locked with their passphrase; never on the server |
+| Each person's AI keys | Their own browser, locked with their passphrase; never on the server |
 | `MANIFEST_SIGNING_KEY_PATH` | Render secret file |
 | Runner pairing token | The user's own machine, as an environment variable |
 
@@ -344,8 +344,8 @@ Everything runs at $0. Limits below were read from each provider's own page in D
 | [Neon](https://neon.com/docs/introduction/plans) Postgres | Database | 1 GB storage, 100 compute-hours a month, sleeps after 5 min, 5 GB transfer | Rollups only, 30-day cleanup, small connection pool |
 | [Vercel](https://vercel.com/docs/plans/hobby) Hobby | `meteor-web` | 100 GB transfer, 1 million CDN requests a month | Static Angular build, no server functions |
 | GitHub Actions and Container Registry | CI and images | Free for public repositories | Maven and npm caches keep builds short |
-| [Google Gemini API](https://ai.google.dev/gemini-api/docs/rate-limits) | Main AI model | Limits shown per project in Google AI Studio | Daily allowance per user, caching |
-| [Groq](https://console.groq.com/docs/rate-limits) | Backup AI model | About 10 requests a minute, 100 a day per model | Used only when Gemini fails |
+| [Google Gemini API](https://ai.google.dev/gemini-api/docs/rate-limits) | AI model | Limits shown per project in Google AI Studio | Daily allowance per user, caching |
+| [Groq](https://console.groq.com/docs/rate-limits) | AI model | About 10 requests a minute, 100 a day per model | Tried when Gemini has no key or fails |
 | [Grafana Cloud](https://grafana.com/products/cloud/free-tier) (optional) | Hosted dashboards | 14-day retention | The local stack has its own Grafana |
 
 **Kafka on a free tier:** [Aiven's free Kafka](https://aiven.io/docs/products/kafka/free-tier/kafka-free-tier) powers off and deletes free services on January 16, 2027, so it is not used. The hosted site sends metrics over HTTPS behind the same transport interface, and Kafka runs in the local and Kubernetes setups.
@@ -444,7 +444,7 @@ flowchart LR
 
 **Phase 6: AI**
 
-- [x] Spring AI with Gemini and Groq fallback
+- [x] Spring AI with seven providers and fallback
 - [x] Redact secrets from specs and headers before prompts
 - [x] Draft load plans from OpenAPI specs
 - [x] Detect latency knee points and error spikes
@@ -525,7 +525,7 @@ Diagrams are written in Mermaid, so GitHub draws them and they change with the c
    `meteor-api.onrender.com`, change it in `meteor-web/vercel.json`. Check `/actuator/health/readiness` answers UP.
 5. **Vercel:** with root directory `meteor-web`, add `CLERK_PUBLISHABLE_KEY` under Environment Variables, then
    redeploy.
-6. **Check:** sign up on your Vercel address, add a Gemini or Groq key in Settings, verify a host and start a run.
+6. **Check:** sign up on your Vercel address, add an AI key in Settings, verify a host and start a run.
 
 Every key goes into the host's settings, never into the repository. No AI key goes on any host: each person adds
 their own on Meteor's Settings page, and it stays in their browser.

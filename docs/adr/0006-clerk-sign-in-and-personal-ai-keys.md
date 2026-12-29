@@ -16,7 +16,8 @@ People sign in with Clerk, by email or Google. The web app loads Clerk's browser
 token as a bearer token; the api is an OAuth 2 resource server that checks the token's signature, issuer, expiry
 and authorized party, and keeps users by their Clerk user id. The api keeps no session, so it needs no CSRF tokens.
 
-Each person adds their own Gemini or Groq key on a Settings page. The key stays in their browser, sealed with
+Each person adds their own key, first from Gemini or Groq and later from five more
+providers, on a Settings page. The key stays in their browser, sealed with
 AES-256-GCM under a key derived from their passphrase, and the web app sends it with their AI requests only. The api
 uses it for that request and never stores it, so the server holds no AI key and nobody has to trust it with one.
 Calling the providers straight from the browser would hide keys from the api too, but it would move the redaction
