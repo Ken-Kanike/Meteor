@@ -16,7 +16,7 @@ spring:
             - id: api
               uri: ${METEOR_API_URI:http://localhost:8080}
               predicates:
-                - Path=/api/**,/oauth2/**,/login/**,/.well-known/**,/v3/api-docs/**,/swagger-ui/**,/swagger-ui.html
+                - Path=/api/**,/.well-known/**,/v3/api-docs/**,/swagger-ui/**,/swagger-ui.html
             - id: web
               uri: ${METEOR_WEB_URI:http://localhost:4200}
               predicates:

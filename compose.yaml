@@ -1,6 +1,6 @@
 # Meteor's full local stack: gateway, api, Postgres, Kafka and a runner.
 #
-#   cp .env.example .env      # then fill in the GitHub OAuth app values
+#   cp .env.example .env      # then fill in CLERK_ISSUER and METEOR_SECRETS_KEY
 #   docker compose up --build
 #
 # Open http://localhost:8000, the gateway, which sends api paths to the api and the rest to the web app. To start a runner, pair one in the web app, put its token in .env as
@@ -69,10 +69,9 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/meteor
       SPRING_DATASOURCE_USERNAME: meteor
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-meteor-local}
-      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-not-configured}
-      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-not-configured}
+      CLERK_ISSUER: ${CLERK_ISSUER:-}
+      METEOR_SECRETS_KEY: ${METEOR_SECRETS_KEY:-}
       METEOR_WEB_ORIGIN: ${METEOR_WEB_ORIGIN:-http://localhost:8000}
-      SESSION_COOKIE_SECURE: "false"
       METRICS_KAFKA_ENABLED: "true"
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       METRICS_ENDPOINTS: health,prometheus
