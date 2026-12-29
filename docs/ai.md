@@ -24,14 +24,18 @@ counts and percentile names aside); after one retry, Meteor's written template i
 `JmxOutline` reads the XML without loading JMeter classes and keeps element types, names and the settings that
 shape load. The model explains it in plain words, with the safety findings alongside.
 
-## Providers and limits
+## Providers, keys and limits
+
+The server holds no AI key. Each person saves their own free Gemini or Groq key on the Settings page, and their
+requests use it, so they spend their own provider quota. Gemini is tried first and Groq takes over when Gemini has
+no key or fails. With no key, the AI buttons point to Settings and reports use Meteor's written template. How keys
+are stored is in [security.md](security.md#ai-keys).
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `GEMINI_API_KEY`, `GEMINI_MODEL` | unset, `gemini-2.5-flash` | First choice |
-| `GROQ_API_KEY`, `GROQ_MODEL` | unset, `llama-3.3-70b-versatile` | Used when Gemini fails |
-| `AI_DAILY_CALLS_PER_USER` | 20 | Per user per UTC day |
-| `AI_DAILY_CALLS_TOTAL` | 200 | Per server per UTC day |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Model used with a person's Gemini key |
+| `GROQ_MODEL` | `llama-3.3-70b-versatile` | Model used with a person's Groq key |
+| `AI_DAILY_CALLS_PER_USER` | 50 | Per person per UTC day, a guard against a stuck page using up their quota |
 
-A circuit breaker per provider skips one that fails half of its last six calls, for two minutes. Answers are stored
+A circuit breaker per person and provider skips one that fails half of its last six calls, for two minutes. Answers are stored
 by a hash of their input, so asking again is free.

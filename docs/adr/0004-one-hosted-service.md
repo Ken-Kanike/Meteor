@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted. The cookie part no longer applies: the web app now sends a bearer token (see 0006).
 
 ## Context
 

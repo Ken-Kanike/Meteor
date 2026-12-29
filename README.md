@@ -31,7 +31,7 @@ Meteor tells developers whether their app or API will hold up when many people u
 
 **How it works for a user:**
 
-1. Sign in with GitHub and prove ownership of the site to test.
+1. Sign in with email or Google and prove ownership of the site to test.
 2. Paste an OpenAPI spec and a goal ("checkout flow, 300 users at peak"), or upload an existing `.jmx` file.
 3. AI drafts the load test; the user reviews and adjusts it.
 4. Start the Meteor runner, a small Docker container, on your own machine. All load comes from there, so hosting costs nothing.
@@ -43,7 +43,7 @@ Meteor tells developers whether their app or API will hold up when many people u
 - Heavy load never runs on Meteor's servers: the runner runs on the user's machine and only makes outgoing calls.
 - AI never writes JMeter XML. It writes a small JSON plan that Java code validates and converts, so a bad answer can't produce a broken or dangerous test.
 - Kafka carries live results in the full local stack. The hosted site uses plain HTTPS for the same job, because no reliable free hosted Kafka exists today.
-- Every hosted part runs on a free tier: Render, Neon, Vercel, GitHub, Google Gemini and Groq.
+- Every hosted part runs on a free tier: Render, Neon, Vercel, Clerk and GitHub. Each person brings their own free Gemini or Groq key.
 
 ## Architecture
 
@@ -142,7 +142,7 @@ flowchart LR
 | Framework | Spring Boot 4, Spring Web MVC | Mature, well-known Java platform |
 | Data | Spring Data JPA, Hibernate, PostgreSQL | Relational data with simple repositories |
 | Schema changes | Liquibase | Versioned, reviewable database changes |
-| Security | Spring Security, OAuth2 login (GitHub), signed tokens | No passwords stored; standard flows |
+| Security | Spring Security resource server checking Clerk session tokens (email and Google sign-in), AES-256-GCM for saved AI keys | No passwords stored; standard flows |
 | Messaging | Apache Kafka with Spring for Apache Kafka | Event-driven path for live metrics |
 | Gateway | Spring Cloud Gateway | One entry point with routing and limits |
 | Resilience | Resilience4j circuit breakers and retries, Bucket4j rate limits | Keeps free-tier providers from failing the whole app |
@@ -194,7 +194,8 @@ erDiagram
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| `app_user` | id, github_id, login, display_name, created_at | No passwords stored; GitHub handles sign-in |
+| `app_user` | id, clerk_user_id, login, display_name, created_at | No passwords stored; Clerk handles sign-in |
+| `user_ai_key` | id, user_id, provider, ciphertext, updated_at | Each person's own Gemini or Groq key, encrypted with AES-256-GCM |
 | `runner` | id, user_id, name, token_hash, last_seen_at, version | Pairing token shown once, stored as a SHA-256 hash |
 | `target` | id, user_id, host, method (DNS or FILE), challenge_hash, status, verified_at, expires_at | One row per host; re-checked every 30 days |
 | `test_plan` | id, user_id, name, source (AI, JMX, MANUAL), plan_json, jmx_xml, version, updated_at | `plan_json` follows the Meteor plan schema |
@@ -209,7 +210,7 @@ A scheduled job deletes `run_metric` rows older than 30 days and keeps a summary
 
 ## API
 
-REST over JSON under `/api/v1`, described by an OpenAPI 3 document that springdoc generates from the code. The browser uses a session cookie from GitHub sign-in with CSRF protection; the runner uses its bearer pairing token. Errors follow RFC 9457 problem details.
+REST over JSON under `/api/v1`, described by an OpenAPI 3 document that springdoc generates from the code. The browser sends the Clerk session token as a bearer token; the runner uses its bearer pairing token. Errors follow RFC 9457 problem details.
 
 | Method and path | Caller | Does |
 | --- | --- | --- |
@@ -313,13 +314,14 @@ No key, password or token is ever committed. Every secret lives only in the host
 | Variable | Stored in |
 | --- | --- |
 | `SPRING_DATASOURCE_URL`, `_USERNAME`, `_PASSWORD` | Render environment settings |
-| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Render environment settings |
-| `GEMINI_API_KEY`, `GROQ_API_KEY` | Render environment settings |
+| `CLERK_ISSUER`, `METEOR_WEB_ORIGIN` | Render environment settings (not secret) |
+| `METEOR_SECRETS_KEY` | Render environment settings |
+| `CLERK_PUBLISHABLE_KEY` | Vercel environment variables (public by design) |
+| Each person's Gemini or Groq key | Meteor's database, encrypted, saved from the Settings page |
 | `MANIFEST_SIGNING_KEY_PATH` | Render secret file |
-| `METEOR_API_URL` | Vercel project settings (not secret) |
 | Runner pairing token | The user's own machine, as an environment variable |
 
-**In the code:** Spring Security with CSRF on, strict CORS to the web app's domain, security headers (CSP, HSTS), input validation on every request, parameterised queries only through JPA, actuator endpoints closed except health, and secrets masked in logs. Sample data uses `example.com` hosts only.
+**In the code:** Spring Security with stateless bearer tokens, strict CORS to the web app's domain, security headers (CSP, HSTS), input validation on every request, parameterised queries only through JPA, actuator endpoints closed except health, and secrets masked in logs. Sample data uses `example.com` hosts only.
 
 ## Free-tier deployment
 
@@ -404,7 +406,7 @@ flowchart LR
 **Phase 3: api basics**
 
 - [x] PostgreSQL schema with Liquibase
-- [x] GitHub sign-in with Spring Security
+- [x] Clerk sign-in (email and Google) checked by Spring Security
 - [x] Runner pairing tokens
 - [x] Host ownership checks by DNS and well-known file
 - [x] SSRF-safe fetcher for ownership checks
@@ -471,7 +473,7 @@ Docs live next to the code, written for developers who have never used JMeter.
 | --- | --- |
 | `README.md` | Overview, architecture, stack and roadmap |
 | `docs/architecture.md` | Context and container diagrams, the run flow, module boundaries |
-| `docs/adr/` | Decision records: load runs on the user's machine; AI writes JSON, never XML; Kafka as an optional transport; one hosted service; signed run manifests |
+| `docs/adr/` | Decision records: load runs on the user's machine; AI writes JSON, never XML; Kafka as an optional transport; one hosted service; signed run manifests; Clerk sign-in and personal AI keys |
 | `docs/runner.md` | Offline and connected modes, flags, what the runner refuses, caps |
 | `docs/self-hosting.md` | Hosting for free on Neon, Render and Vercel, step by step |
 | `docs/security.md` | Ownership checks, limits enforced twice, accounts, secrets |
@@ -503,13 +505,13 @@ Diagrams are written in Mermaid, so GitHub draws them and they change with the c
 | Account | What to set up there |
 | --- | --- |
 | Neon | A Postgres project; copy its JDBC URL, user and password |
-| GitHub | An OAuth app with callback `<web address>/login/oauth2/code/github` |
-| Google AI Studio and Groq (optional) | One free API key each |
-| Render | New > Blueprint from this repo, fill in the values `render.yaml` asks for, add the secret file `meteor-manifest-key.pem` |
-| Vercel | Import the repo with root directory `meteor-web`; check the api address in `vercel.json` |
+| Clerk | An application with Email and Google turned on; copy the publishable key and the Frontend API URL |
+| Render | New > Blueprint from this repo; set the Neon values, `CLERK_ISSUER`, `METEOR_WEB_ORIGIN` and `METEOR_SECRETS_KEY`, and add the secret file `meteor-manifest-key.pem` |
+| Vercel | Import the repo with root directory `meteor-web`, set `CLERK_PUBLISHABLE_KEY`, check the api address in `vercel.json` |
 
-Make the signing key with `openssl genpkey -algorithm ed25519 -out meteor-manifest-key.pem`. Every key goes into the
-host's settings, never into the repository.
+Make the signing key with `openssl genpkey -algorithm ed25519 -out meteor-manifest-key.pem` and the secrets key with
+`openssl rand -base64 32`. Every key goes into the host's settings, never into the repository. Each person then
+saves their own free Gemini or Groq key on Meteor's Settings page.
 
 ## Building from source
 
@@ -525,7 +527,7 @@ The api needs PostgreSQL. With Docker running:
 
 ```bash
 docker run -d --name meteor-db -e POSTGRES_DB=meteor -e POSTGRES_USER=meteor -e POSTGRES_PASSWORD=meteor -p 5432:5432 postgres:17-alpine
-SPRING_DATASOURCE_PASSWORD=meteor SESSION_COOKIE_SECURE=false ./mvnw -pl meteor-api -am spring-boot:run
+SPRING_DATASOURCE_PASSWORD=meteor CLERK_ISSUER=https://your-app.clerk.accounts.dev METEOR_SECRETS_KEY="$(openssl rand -base64 32)" ./mvnw -pl meteor-api -am spring-boot:run
 ```
 
 Tests start their own PostgreSQL with Testcontainers, so `./mvnw verify` only needs Docker. The OpenAPI documents are served at `/v3/api-docs/web` and `/v3/api-docs/runner`, and the Swagger UI at `/swagger-ui.html`.
@@ -572,11 +574,11 @@ The demo shop is fast for `/products`, slows down past about eight requests at o
 `compose.yaml` starts the gateway, api, Postgres and Kafka on your machine, with metrics flowing through Kafka.
 
 ```bash
-cp .env.example .env        # add a GitHub OAuth app's client id and secret for sign-in
+cp .env.example .env        # add CLERK_ISSUER and METEOR_SECRETS_KEY
 docker compose up --build
 ```
 
-Open http://localhost:8000. The Spring Cloud Gateway there sends api and sign-in paths to the api, adds an `X-Request-Id` to every request, and serves the web app from `METEOR_WEB_URI` (by default an Angular dev server on port 4200). After pairing a runner, put its token in `.env` as `METEOR_RUNNER_TOKEN` and start it with `docker compose --profile runner up runner`. Postgres and Kafka listen on localhost only.
+Open http://localhost:8000. The Spring Cloud Gateway there sends api paths to the api, adds an `X-Request-Id` to every request, and serves the web app from `METEOR_WEB_URI` (by default an Angular dev server on port 4200). After pairing a runner, put its token in `.env` as `METEOR_RUNNER_TOKEN` and start it with `docker compose --profile runner up runner`. Postgres and Kafka listen on localhost only.
 
 ## Observability
 
@@ -590,7 +592,8 @@ Open http://localhost:8000. The Spring Cloud Gateway there sends api and sign-in
 ```bash
 kubectl create secret generic meteor-secrets \
   --from-literal=SPRING_DATASOURCE_PASSWORD=... \
-  --from-literal=GITHUB_CLIENT_ID=... --from-literal=GITHUB_CLIENT_SECRET=...
+  --from-literal=CLERK_ISSUER=https://your-app.clerk.accounts.dev \
+  --from-literal=METEOR_SECRETS_KEY="$(openssl rand -base64 32)"
 helm install meteor deploy/helm/meteor
 kubectl port-forward svc/meteor-gateway 8000:8000
 ```

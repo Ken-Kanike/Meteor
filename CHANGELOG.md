@@ -3,6 +3,23 @@
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Sign-in moves from GitHub OAuth to Clerk, with email and Google. The api checks Clerk session tokens as an
+  OAuth 2 resource server and keeps no session cookie, so writes no longer need CSRF tokens.
+- AI features use each person's own Gemini or Groq key instead of keys held by the server. `GEMINI_API_KEY`,
+  `GROQ_API_KEY` and `AI_DAILY_CALLS_TOTAL` are gone; the per-person daily guard now defaults to 50.
+- The web app has a new design: sidebar navigation, a landing page, light and dark mode, Inter, empty states and
+  layouts that work on phones.
+
+### Added
+
+- A Settings page where each person saves, tests, replaces and removes their own AI keys. Keys are encrypted with
+  AES-256-GCM under `METEOR_SECRETS_KEY` and never sent back to the browser.
+- CI saves screenshots of every screen in light and dark mode as a build artifact.
+
 ## [0.1.0] - 2026-12-28
 
 ### Added
