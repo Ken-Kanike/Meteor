@@ -1,0 +1,24 @@
+# Extra settings for the end-to-end test: a stand-in for Clerk on the host machine, the demo shop under a public-looking
+# name, and a second runner that sends results over HTTP instead of Kafka.
+services:
+  api:
+    environment:
+      CLERK_ISSUER: http://clerk.test
+      CLERK_JWKS_URL: http://host.docker.internal:9999/jwks.json
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  demo-target:
+    networks:
+      default:
+        aliases:
+          - shop.example.com
+
+  runner-http:
+    profiles: ["runner"]
+    build:
+      context: .
+      dockerfile: meteor-runner/Dockerfile
+    environment:
+      METEOR_RUNNER_TOKEN: ${HTTP_RUNNER_TOKEN:-}
+    command: ["connect", "--api=http://api:8080", "--private-network"]
