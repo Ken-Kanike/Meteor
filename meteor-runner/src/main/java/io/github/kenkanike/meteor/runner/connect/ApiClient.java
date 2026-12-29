@@ -144,7 +144,7 @@ public class ApiClient {
     private HttpResponse<String> send(HttpRequest request) throws IOException, InterruptedException {
         HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() == 401) {
-            throw new IOException("the api refused this runner's token; pair the runner again");
+            throw new TokenRefusedException();
         }
         if (response.statusCode() >= 400) {
             throw new IOException("the api answered " + response.statusCode() + " for " + request.uri().getPath());

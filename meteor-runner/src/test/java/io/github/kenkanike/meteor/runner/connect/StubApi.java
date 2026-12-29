@@ -37,6 +37,8 @@ final class StubApi implements AutoCloseable {
     final AtomicInteger metricBatches = new AtomicInteger();
     final AtomicInteger targetHits = new AtomicInteger();
     volatile boolean askToStop;
+    /** How many runner calls answer 503 before the api is awake. */
+    final AtomicInteger asleepFor = new AtomicInteger();
     private final HttpServer server;
 
     StubApi() throws IOException {
@@ -56,6 +58,10 @@ final class StubApi implements AutoCloseable {
     private void runnerApi(HttpExchange exchange) throws IOException {
         if (!("Bearer " + TOKEN).equals(exchange.getRequestHeaders().getFirst("Authorization"))) {
             respond(exchange, 401, "{}");
+            return;
+        }
+        if (asleepFor.getAndUpdate(n -> Math.max(0, n - 1)) > 0) {
+            respond(exchange, 503, "{}");
             return;
         }
         String path = exchange.getRequestURI().getPath();

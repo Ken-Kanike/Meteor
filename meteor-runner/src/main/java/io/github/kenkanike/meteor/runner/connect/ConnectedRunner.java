@@ -30,6 +30,8 @@ public class ConnectedRunner {
     private final PrintStream out;
     private final Clock clock;
     private volatile boolean stopping;
+    /** Wait after the first failed call; it doubles up to {@link #MAX_BACKOFF}. Tests shorten it. */
+    Duration firstBackoff = Duration.ofSeconds(2);
 
     public ConnectedRunner(ApiClient api, boolean allowScripts, String version, PrintStream out, Clock clock) {
         this(api, runnerId -> new HttpMetricsTransport(api), allowScripts, version, out, clock);
@@ -51,33 +53,47 @@ public class ConnectedRunner {
     }
 
     /**
-     * Checks the token, then waits for and runs jobs until {@link #shutdown()} is called.
+     * Checks the token, then waits for and runs jobs until {@link #shutdown()} is called. An api that doesn't answer
+     * is tried again, at the start too, because a free server takes about a minute to wake.
      *
      * @param maxJobs stop after this many jobs; use a negative number to keep going
      */
     public void run(int maxJobs) throws IOException, InterruptedException {
-        UUID runnerId = api.whoami();
-        transport = transportFor.apply(runnerId);
-        JobPreparer preparer = new JobPreparer(
-                new ManifestVerifier(Ed25519Keys.fromJwkX(api.manifestKey())), allowScripts, version, clock);
-        out.println("Connected as runner " + runnerId + ". Waiting for runs...");
+        JobPreparer preparer = null;
         int done = 0;
-        Duration backoff = Duration.ofSeconds(2);
+        Duration backoff = firstBackoff;
         while (!stopping && (maxJobs < 0 || done < maxJobs)) {
             try {
+                if (preparer == null) {
+                    preparer = connect();
+                }
                 Optional<ApiClient.Job> job = api.nextJob();
                 if (job.isPresent()) {
                     execute(job.get(), preparer);
                     done++;
                 }
-                backoff = Duration.ofSeconds(2);
+                backoff = firstBackoff;
+            } catch (TokenRefusedException e) {
+                throw e;
             } catch (IOException e) {
-                out.println("Could not reach the api (" + e.getMessage() + "); retrying in " + backoff.toSeconds() + " s");
+                String why = e.getMessage() == null ? "no connection" : e.getMessage();
+                out.println("Could not reach the api (" + why + "); retrying in " + backoff.toSeconds() + " s");
                 Thread.sleep(backoff.toMillis());
                 backoff = backoff.multipliedBy(2).compareTo(MAX_BACKOFF) > 0 ? MAX_BACKOFF : backoff.multipliedBy(2);
             }
         }
-        transport.close();
+        if (transport != null) {
+            transport.close();
+        }
+    }
+
+    private JobPreparer connect() throws IOException, InterruptedException {
+        UUID runnerId = api.whoami();
+        JobPreparer preparer = new JobPreparer(
+                new ManifestVerifier(Ed25519Keys.fromJwkX(api.manifestKey())), allowScripts, version, clock);
+        transport = transportFor.apply(runnerId);
+        out.println("Connected as runner " + runnerId + ". Waiting for runs...");
+        return preparer;
     }
 
     void execute(ApiClient.Job job, JobPreparer preparer) throws IOException, InterruptedException {
