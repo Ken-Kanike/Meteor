@@ -1,4 +1,4 @@
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -11,6 +11,8 @@ import { problemText } from '../../core/errors';
 import { AiStatus, Draft, PlanSummary } from '../../core/models';
 import { Icon } from '../../shared/icon';
 import { KeyUnlock } from '../../shared/key-unlock';
+import { PlanOutline } from '../../shared/plan-outline';
+import { checkPlan } from '../../core/plan-check';
 import { KeyVault } from '../../core/key-vault.service';
 
 const STARTER = `{
@@ -43,6 +45,8 @@ const STARTER = `{
     MatTabsModule,
     Icon,
     KeyUnlock,
+    NgTemplateOutlet,
+    PlanOutline,
   ],
   templateUrl: './plans.page.html',
   styleUrl: './plans.page.scss',
@@ -64,13 +68,23 @@ export class PlansPage {
   protected users = 50;
   protected rampUpSeconds = 60;
   protected holdSeconds = 300;
-  protected planJson = STARTER;
+  protected readonly planJson = signal(STARTER);
+  /** What stopped the last save, shown beside the button that was pressed. */
+  protected readonly saveError = signal<string | null>(null);
+  /** Draft with AI, upload, or write it. */
+  protected readonly tab = signal(0);
   protected jmxName = '';
   private jmxFile: File | null = null;
 
   constructor() {
     this.refresh();
     this.refreshAi();
+  }
+
+  protected show(tab: number): void {
+    this.tab.set(tab);
+    this.error.set(null);
+    this.saveError.set(null);
   }
 
   refreshAi(): void {
@@ -104,7 +118,7 @@ export class PlansPage {
         .subscribe({
           next: (d) => {
             this.draft.set(d);
-            this.planJson = JSON.stringify(JSON.parse(d.plan), null, 2);
+            this.planJson.set(JSON.stringify(JSON.parse(d.plan), null, 2));
             this.busy.set(false);
             this.refreshAi();
           },
@@ -114,17 +128,19 @@ export class PlansPage {
   }
 
   save(): void {
-    let pretty: string;
-    try {
-      pretty = JSON.stringify(JSON.parse(this.planJson));
-    } catch {
-      this.error.set('The plan is not valid JSON.');
+    const problem = checkPlan(this.planJson()).error;
+    this.saveError.set(problem);
+    if (problem) {
       return;
     }
+    const compact = JSON.stringify(JSON.parse(this.planJson()));
     this.run(() =>
-      this.api.createPlan(pretty).subscribe({
+      this.api.createPlan(compact).subscribe({
         next: (p) => this.router.navigate(['/plans', p.id]),
-        error: (e) => this.fail(e),
+        error: (e) => {
+          this.busy.set(false);
+          this.saveError.set(problemText(e));
+        },
       }),
     );
   }

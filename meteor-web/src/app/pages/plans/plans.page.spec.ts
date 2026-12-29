@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
-import { signal } from '@angular/core';
+import { WritableSignal, signal } from '@angular/core';
 import { KeyVault } from '../../core/key-vault.service';
 import { PlansPage } from './plans.page';
 
@@ -31,7 +31,14 @@ describe('PlansPage', () => {
     http = TestBed.inject(HttpTestingController);
   });
 
-  type Page = { spec: string; users: number; planJson: string; draftPlan(): void; save(): void };
+  type Page = {
+    spec: string;
+    users: number;
+    planJson: WritableSignal<string>;
+    tab: WritableSignal<number>;
+    draftPlan(): void;
+    save(): void;
+  };
 
   it('drafts a plan with AI, shows the notes and puts the plan in the editor', () => {
     const fixture = TestBed.createComponent(PlansPage);
@@ -57,7 +64,7 @@ describe('PlansPage', () => {
       .flush({ available: true, remainingToday: 19, providers: {} });
     fixture.detectChanges();
 
-    expect(page.planJson).toContain('"Drafted"');
+    expect(page.planJson()).toContain('"Drafted"');
     expect(fixture.nativeElement.textContent).toContain('Prove you own shop.example.com');
     expect(fixture.nativeElement.textContent).toContain('19 AI requests left');
   });
@@ -72,13 +79,14 @@ describe('PlansPage', () => {
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
-    page.planJson = '{ not json';
+    page.tab.set(2);
+    page.planJson.set('{ not json');
     page.save();
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('not valid JSON');
     http.expectNone('/api/v1/plans');
 
-    page.planJson = '{"name": "ok"}';
+    page.planJson.set('{"name": "ok"}');
     page.save();
     http.expectOne((r) => r.method === 'POST' && r.url === '/api/v1/plans').flush({ id: 'p1' });
     expect(navigate).toHaveBeenCalledWith(['/plans', 'p1']);

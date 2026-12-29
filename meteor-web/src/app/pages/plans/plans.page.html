@@ -6,15 +6,11 @@
     </div>
   </header>
 
-  @if (error()) {
-    <div class="notice bad" role="alert"><app-icon name="alert" /><p>{{ error() }}</p></div>
-  }
-
   <div class="plans-layout">
     <section class="panel">
-      <div class="panel-head"><div><h2>New plan</h2><p>Draft one with AI, import a .jmx, or write the JSON yourself.</p></div></div>
+      <div class="panel-head"><div><h2>New plan</h2><p>Draft it with AI, bring a JMeter file, or write it yourself.</p></div></div>
       <div class="panel-body">
-        <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false">
+        <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false" [selectedIndex]="tab()" (selectedIndexChange)="show($event)">
           <mat-tab label="Draft with AI">
             <div class="tab">
               @if (!vault.ready()) {
@@ -52,6 +48,9 @@
                   <input matInput type="number" min="10" max="1800" name="hold" [(ngModel)]="holdSeconds" />
                 </mat-form-field>
               </div>
+              @if (error()) {
+                <div class="notice bad" role="alert"><app-icon name="alert" /><p>{{ error() }}</p></div>
+              }
               <button mat-flat-button (click)="draftPlan()" [disabled]="busy() || !spec.trim() || !vault.ready()">
                 <app-icon name="sparkles" /> {{ busy() ? 'Drafting…' : 'Draft the plan' }}
               </button>
@@ -78,20 +77,23 @@
                 <mat-label>Name</mat-label>
                 <input matInput name="jmxName" [(ngModel)]="jmxName" />
               </mat-form-field>
-              <button mat-flat-button (click)="upload()" [disabled]="busy()"><app-icon name="upload" /> Upload</button>
+              @if (error()) {
+                <div class="notice bad" role="alert"><app-icon name="alert" /><p>{{ error() }}</p></div>
+              }
+              <button mat-flat-button (click)="upload()" [disabled]="busy()"><app-icon name="upload" /> {{ busy() ? 'Uploading…' : 'Upload' }}</button>
+            </div>
+          </mat-tab>
+          <mat-tab label="Write it">
+            <div class="tab">
+              <p class="muted intro">A plan is a small JSON file. Start from this example and change what you need.</p>
+              <ng-container [ngTemplateOutlet]="editor" />
             </div>
           </mat-tab>
         </mat-tab-group>
 
-        <div class="editor-block">
-          <mat-form-field appearance="outline" class="wide editor" subscriptSizing="dynamic">
-            <mat-label>Plan JSON</mat-label>
-            <textarea matInput rows="16" name="planJson" [(ngModel)]="planJson" spellcheck="false"></textarea>
-          </mat-form-field>
-          <div class="button-row save-row">
-            <button mat-flat-button (click)="save()" [disabled]="busy()">Save plan</button>
-          </div>
-        </div>
+        @if (tab() === 0 && draft()) {
+          <div class="editor-block"><ng-container [ngTemplateOutlet]="editor" /></div>
+        }
       </div>
     </section>
 
@@ -124,3 +126,17 @@
     </section>
   </div>
 </div>
+
+<ng-template #editor>
+  <mat-form-field appearance="outline" class="wide editor" subscriptSizing="dynamic">
+    <mat-label>Plan JSON</mat-label>
+    <textarea matInput rows="16" name="planJson" [ngModel]="planJson()" (ngModelChange)="planJson.set($event)" spellcheck="false"></textarea>
+  </mat-form-field>
+  <app-plan-outline [json]="planJson()" />
+  @if (saveError()) {
+    <div class="notice bad" role="alert"><app-icon name="alert" /><p>{{ saveError() }}</p></div>
+  }
+  <div class="button-row">
+    <button mat-flat-button type="button" (click)="save()" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save plan' }}</button>
+  </div>
+</ng-template>

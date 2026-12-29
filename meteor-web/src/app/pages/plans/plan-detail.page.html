@@ -4,9 +4,6 @@
   @if (error()) {
     <div class="notice bad" role="alert"><app-icon name="alert" /><p>{{ error() }}</p></div>
   }
-  @if (message()) {
-    <div class="notice good" role="status"><app-icon name="check" /><p>{{ message() }}</p></div>
-  }
 
   @if (plan(); as p) {
     <header class="page-header">
@@ -15,7 +12,7 @@
         <h1 class="page-title">{{ p.name }}</h1>
       </div>
       <div class="button-row">
-        <button mat-stroked-button type="button" (click)="download()"><app-icon name="download" /> Download as .jmx</button>
+        <button mat-stroked-button type="button" (click)="download()" [disabled]="exporting()"><app-icon name="download" /> {{ exporting() ? 'Preparing…' : 'Download as .jmx' }}</button>
         <button mat-button type="button" class="danger" (click)="remove()"><app-icon name="trash" /> Delete plan</button>
       </div>
     </header>
@@ -26,7 +23,7 @@
         @if (runners().length === 0) {
           <div class="notice warn">
             <app-icon name="terminal" />
-            <p>Pair a runner on the <a routerLink="/dashboard">dashboard</a> first, then start it with Docker.</p>
+            <p>To start a run, <a routerLink="/dashboard">pair a runner on the dashboard</a> and start it with Docker.</p>
           </div>
         } @else {
           <div class="form-row">
@@ -42,8 +39,8 @@
             <button mat-flat-button type="button" class="start" (click)="runIt()" [disabled]="busy()"><app-icon name="play" /> Start run</button>
           </div>
         }
-        @if (runners().length === 0) {
-          <button mat-flat-button type="button" class="start-alone" (click)="runIt()" [disabled]="true"><app-icon name="play" /> Start run</button>
+        @if (runError()) {
+          <div class="notice bad below" role="alert"><app-icon name="alert" /><p>{{ runError() }}</p></div>
         }
       </div>
     </section>
@@ -52,7 +49,7 @@
       <section class="panel">
         <div class="panel-head">
           <div><h2>What this file does</h2><p>Hosts it calls: {{ i.hosts.length ? i.hosts.join(', ') : 'set at run time' }}</p></div>
-          <button mat-stroked-button type="button" (click)="explain()" [disabled]="busy()"><app-icon name="sparkles" /> Explain this file</button>
+          <button mat-stroked-button type="button" (click)="explain()" [disabled]="busy()"><app-icon name="sparkles" /> {{ explaining() ? 'Reading the file…' : 'Explain this file' }}</button>
         </div>
         <div class="panel-body">
           @if (vault.hasKeys() && !vault.ready()) {
@@ -63,7 +60,14 @@
           }
           @if (explanation(); as e) {
             <div class="markdown" [innerHTML]="e.markdown | markdown"></div>
-            <p class="muted small">Written by {{ e.model === 'meteor-template' ? 'Meteor' : e.model }}.</p>
+            @if (e.model !== 'meteor-template') {
+              <p class="muted small">Written by {{ e.model }}.</p>
+            } @else if (vault.ready()) {
+              <div class="notice warn" role="status"><app-icon name="alert" /><p>AI didn’t answer, so this is Meteor’s own short summary.
+                <a routerLink="/settings">Test your key in Settings</a> to see why.</p></div>
+            } @else {
+              <p class="muted small">Meteor’s own short summary. Unlock an AI key for a fuller one.</p>
+            }
           } @else if (!i.findings.length) {
             <p class="muted">Nothing unusual found. Ask for an explanation to get a plain-words summary.</p>
           }
@@ -75,10 +79,17 @@
         <div class="panel-body">
           <mat-form-field appearance="outline" class="wide editor" subscriptSizing="dynamic">
             <mat-label>Plan JSON</mat-label>
-            <textarea matInput rows="20" name="planJson" [(ngModel)]="planJson" spellcheck="false"></textarea>
+            <textarea matInput rows="20" name="planJson" [ngModel]="planJson()" (ngModelChange)="planJson.set($event)" spellcheck="false"></textarea>
           </mat-form-field>
+          <app-plan-outline [json]="planJson()" class="below" />
+          @if (saveError()) {
+            <div class="notice bad below" role="alert"><app-icon name="alert" /><p>{{ saveError() }}</p></div>
+          }
           <div class="button-row save-row">
             <button mat-flat-button type="button" (click)="save()" [disabled]="busy()">Save changes</button>
+            @if (message()) {
+              <span class="saved-note" role="status"><app-icon name="check" [size]="16" /> {{ message() }}</span>
+            }
           </div>
         </div>
       </section>

@@ -2,6 +2,7 @@ import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { finalize } from 'rxjs';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -11,6 +12,8 @@ import { Inspection, PlanView, Report, Runner } from '../../core/models';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
 import { Icon } from '../../shared/icon';
 import { KeyUnlock } from '../../shared/key-unlock';
+import { PlanOutline } from '../../shared/plan-outline';
+import { checkPlan } from '../../core/plan-check';
 import { KeyVault } from '../../core/key-vault.service';
 
 @Component({
@@ -25,6 +28,7 @@ import { KeyVault } from '../../core/key-vault.service';
     MarkdownPipe,
     Icon,
     KeyUnlock,
+    PlanOutline,
   ],
   templateUrl: './plan-detail.page.html',
   styleUrl: './plans.page.scss',
@@ -44,14 +48,19 @@ export class PlanDetailPage implements OnInit {
   protected readonly error = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);
   protected readonly busy = signal(false);
-  protected planJson = '';
+  protected readonly exporting = signal(false);
+  protected readonly explaining = signal(false);
+  /** Problems with one action, shown beside its button. */
+  protected readonly saveError = signal<string | null>(null);
+  protected readonly runError = signal<string | null>(null);
+  protected readonly planJson = signal('');
   protected runnerId: string | null = null;
 
   ngOnInit(): void {
     this.api.plan(this.id()).subscribe({
       next: (p) => {
         this.plan.set(p);
-        this.planJson = p.planJson ? JSON.stringify(JSON.parse(p.planJson), null, 2) : '';
+        this.planJson.set(p.planJson ? JSON.stringify(JSON.parse(p.planJson), null, 2) : '');
         if (p.source === 'JMX') {
           this.api.inspection(p.id).subscribe((i) => this.inspection.set(i));
         }
@@ -64,8 +73,10 @@ export class PlanDetailPage implements OnInit {
   /** Downloads the plan as a .jmx file; the request needs the sign-in token, so it can't be a plain link. */
   download(): void {
     const name = (this.plan()?.name ?? 'plan').replace(/[^A-Za-z0-9._-]+/g, '-');
+    this.exporting.set(true);
     this.api.exportJmx(this.id()).subscribe({
       next: (blob) => {
+        this.exporting.set(false);
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -73,7 +84,10 @@ export class PlanDetailPage implements OnInit {
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 1000);
       },
-      error: (e) => this.fail(e),
+      error: (e) => {
+        this.exporting.set(false);
+        this.fail(e);
+      },
     });
   }
 
@@ -82,39 +96,50 @@ export class PlanDetailPage implements OnInit {
     if (!plan) {
       return;
     }
-    let compact: string;
-    try {
-      compact = JSON.stringify(JSON.parse(this.planJson));
-    } catch {
-      this.error.set('The plan is not valid JSON.');
+    const problem = checkPlan(this.planJson()).error;
+    this.saveError.set(problem);
+    if (problem) {
       return;
     }
+    const compact = JSON.stringify(JSON.parse(this.planJson()));
     this.start();
     this.api.updatePlan(plan.id, compact, plan.version).subscribe({
       next: (p) => {
         this.plan.set(p);
-        this.done('Saved.');
+        this.planJson.set(JSON.stringify(JSON.parse(compact), null, 2));
+        this.done('Saved');
       },
-      error: (e) => this.fail(e),
+      error: (e) => {
+        this.busy.set(false);
+        this.saveError.set(problemText(e));
+      },
     });
   }
 
   explain(): void {
     this.start();
-    this.api.explain(this.id()).subscribe({
-      next: (r) => {
-        this.explanation.set(r);
-        this.done(null);
-      },
-      error: (e) => this.fail(e),
-    });
+    this.explaining.set(true);
+    this.api
+      .explain(this.id())
+      .pipe(finalize(() => this.explaining.set(false)))
+      .subscribe({
+        next: (r) => {
+          this.explanation.set(r);
+          this.done(null);
+        },
+        error: (e) => this.fail(e),
+      });
   }
 
   runIt(): void {
     this.start();
+    this.runError.set(null);
     this.api.startRun(this.id(), this.runnerId ?? undefined).subscribe({
       next: (run) => this.router.navigate(['/runs', run.id]),
-      error: (e) => this.fail(e),
+      error: (e) => {
+        this.busy.set(false);
+        this.runError.set(problemText(e));
+      },
     });
   }
 
