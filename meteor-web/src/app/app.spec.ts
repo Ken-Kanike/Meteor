@@ -1,6 +1,6 @@
-import { signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
 import { App } from './app';
 import { AuthService, Person } from './core/auth.service';
 
@@ -13,6 +13,9 @@ class FakeAuth {
   signOut = () => Promise.resolve();
 }
 
+@Component({ template: '' })
+class Blank {}
+
 describe('App', () => {
   let auth: FakeAuth;
 
@@ -20,13 +23,13 @@ describe('App', () => {
     auth = new FakeAuth();
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
+      providers: [provideRouter([{ path: '**', component: Blank }]), { provide: AuthService, useValue: auth }],
     }).compileComponents();
   });
 
   it('offers sign-in when nobody is signed in', async () => {
     const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
+    await TestBed.inject(Router).navigateByUrl('/sign-in');
     fixture.detectChanges();
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
@@ -40,7 +43,7 @@ describe('App', () => {
     auth.signedIn.set(true);
     auth.person.set({ id: 'user_1', name: 'Sam Lee', email: 'sam@example.com', imageUrl: null });
     const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
+    await TestBed.inject(Router).navigateByUrl('/dashboard');
     fixture.detectChanges();
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';

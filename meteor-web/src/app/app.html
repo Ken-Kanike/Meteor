@@ -1,70 +1,84 @@
-@if (auth.signedIn()) {
-  <div class="shell" [class.menu-open]="menuOpen()">
-    <aside class="sidebar" aria-label="Main">
+@if (page() === 'public') {
+  <app-space-stage />
+  @if (space.progress() > 0 && space.progress() < 1) {
+    <div class="scene-progress" aria-hidden="true"><i [style.transform]="'scaleX(' + space.progress() + ')'"></i></div>
+  }
+}
+<div [class]="page() === 'app' ? 'shell' : 'public'" [class.menu-open]="menuOpen()">
+  @if (page() === 'app') {
+    <header class="bar">
       <a class="brand" routerLink="/dashboard"><app-logo /><span>Meteor</span></a>
-      <nav class="nav">
+      <nav class="nav" id="nav" aria-label="Main">
         @for (item of nav; track item.path) {
-          <a [routerLink]="item.path" routerLinkActive="active" class="nav-link">
+          <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page" class="nav-link">
             <app-icon [name]="item.icon" />{{ item.label }}
           </a>
         }
       </nav>
-      <div class="side-foot">
-        <button type="button" class="side-button" (click)="theme.toggle()">
-          <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
-          {{ theme.theme() === 'dark' ? 'Light mode' : 'Dark mode' }}
-        </button>
-        @if (auth.person(); as me) {
-          <div class="me">
-            @if (me.imageUrl) {
-              <img [src]="me.imageUrl" alt="" class="avatar" />
-            } @else {
-              <span class="avatar fallback">{{ me.name.charAt(0) }}</span>
-            }
-            <div class="me-text">
-              <strong>{{ me.name }}</strong>
-              @if (me.email && me.email !== me.name) {
-                <span>{{ me.email }}</span>
-              }
-            </div>
-          </div>
-          <div class="me-actions">
-            <button type="button" class="side-button" (click)="auth.openAccount()"><app-icon name="user" />Account</button>
-            <button type="button" class="side-button" (click)="signOut()"><app-icon name="logout" />Sign out</button>
-          </div>
-        }
-      </div>
-    </aside>
-    <div class="scrim" (click)="menuOpen.set(false)"></div>
-    <div class="main">
-      <header class="topbar">
-        <button type="button" class="icon-button" (click)="menuOpen.set(!menuOpen())" aria-label="Open the menu">
-          <app-icon name="menu" [size]="20" />
-        </button>
-        <a class="brand" routerLink="/dashboard"><app-logo /><span>Meteor</span></a>
-      </header>
-      <main class="content">
-        <router-outlet />
-      </main>
-    </div>
-  </div>
-} @else {
-  <div class="public">
-    <header class="public-bar">
-      <a class="brand" routerLink="/"><app-logo /><span>Meteor</span></a>
-      <div class="public-actions">
+      <div class="bar-end">
         <button type="button" class="icon-button" (click)="theme.toggle()"
           [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">
-          <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="18" />
+          <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
         </button>
-        <a class="text-link" routerLink="/sign-in">Sign in</a>
-        <a class="cta" routerLink="/sign-up">Get started</a>
+        @if (auth.person(); as me) {
+          <div class="account">
+            <button type="button" class="me" (click)="accountOpen.set(!accountOpen())" [attr.aria-expanded]="accountOpen()" aria-controls="account-menu">
+              @if (me.imageUrl) {
+                <img [src]="me.imageUrl" alt="" class="avatar" />
+              } @else {
+                <span class="avatar fallback" aria-hidden="true">{{ me.name.charAt(0) }}</span>
+              }
+              <span class="me-name">{{ me.name }}</span>
+            </button>
+            <div class="account-menu" id="account-menu" [class.open]="accountOpen()">
+              @if (me.email && me.email !== me.name) {
+                <p>{{ me.email }}</p>
+              }
+              <button type="button" (click)="auth.openAccount()"><app-icon name="user" />Manage account</button>
+              <button type="button" (click)="signOut()"><app-icon name="logout" />Sign out</button>
+            </div>
+          </div>
+        }
+        <button type="button" class="icon-button menu-button" (click)="menuOpen.set(!menuOpen())"
+          [attr.aria-label]="menuOpen() ? 'Close the menu' : 'Open the menu'" [attr.aria-expanded]="menuOpen()" aria-controls="nav">
+          <app-icon [name]="menuOpen() ? 'close' : 'menu'" [size]="20" />
+        </button>
       </div>
     </header>
+    @if (accountOpen() || menuOpen()) {
+      <div class="scrim" (click)="closeMenus()"></div>
+    }
+  } @else if (page() === 'public') {
+    <header class="bar">
+      <a class="brand" routerLink="/"><app-logo [size]="38" /><span>Meteor</span></a>
+      <nav class="nav" aria-label="Main">
+        <a class="nav-link" routerLink="/" fragment="how">How it works</a>
+        <a class="nav-link" routerLink="/" fragment="results">Results</a>
+        <a class="nav-link" routerLink="/" fragment="safety">Safety</a>
+        <a class="nav-link" href="https://github.com/Ken-Kanike/Meteor" target="_blank" rel="noopener">GitHub</a>
+      </nav>
+      <div class="bar-end">
+        @if (auth.signedIn()) {
+          <a class="cta ghost" routerLink="/dashboard">Open dashboard</a>
+        } @else {
+          <a class="text-link" routerLink="/sign-in">Sign in</a>
+          <a class="cta ghost" routerLink="/sign-up">Get started <app-icon name="arrowUpRight" [size]="16" /></a>
+        }
+      </div>
+    </header>
+  } @else {
+    <div class="boot"><app-logo [size]="70" /></div>
+  }
+  <main [class.content]="page() === 'app'">
     <router-outlet />
+  </main>
+  @if (page() === 'public') {
     <footer class="public-foot">
-      <span>© {{ year }} Meteor · MIT License</span>
-      <span>Meteor drives Apache JMeter, a project of the Apache Software Foundation.</span>
+      <span>© {{ year }} Meteor, MIT License</span>
+      <span>Meteor drives Apache JMeter, a project of the Apache Software Foundation. Earth images: NASA.</span>
     </footer>
-  </div>
+  }
+</div>
+@if (wake.waking()) {
+  <div class="wake" role="status"><app-icon name="moon" /> Waking the server. It sleeps when idle, so this can take up to a minute.</div>
 }
