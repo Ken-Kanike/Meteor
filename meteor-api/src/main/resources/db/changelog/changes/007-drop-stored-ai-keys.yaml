@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: 007-drop-user-ai-key
+      author: meteor
+      comment: AI keys now stay in each person's browser and come with each AI request, so the server stores none.
+      changes:
+        - dropTable:
+            tableName: user_ai_key
+            cascadeConstraints: true

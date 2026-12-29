@@ -135,7 +135,8 @@ public class AiGateway {
             }
         }
         if (!any) {
-            throw new AiUnavailableException("add your own Gemini or Groq API key in Settings to use AI features");
+            throw new AiUnavailableException("add your own Gemini or Groq API key in Settings, or unlock it there, "
+                    + "to use AI features");
         }
         throw new AiUnavailableException("the AI providers could not answer just now; check your keys in Settings");
     }

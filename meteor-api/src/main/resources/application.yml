@@ -31,9 +31,6 @@ meteor:
   manifest:
     signing-key-path: ${MANIFEST_SIGNING_KEY_PATH:}
   web-origin: ${METEOR_WEB_ORIGIN:http://localhost:4200}
-  secrets:
-    # 32 random bytes, base64-encoded, that encrypt each person's saved AI keys. Without it, keys can't be saved.
-    key: ${METEOR_SECRETS_KEY:}
   clerk:
     # The Clerk instance's Frontend API URL, shown under API keys in the Clerk dashboard.
     issuer: ${CLERK_ISSUER:}
@@ -44,7 +41,7 @@ meteor:
     request-rows: ${METRIC_RETENTION:30d}
   ai:
     timeout: 30s
-    # Each person saves their own Gemini or Groq key in Settings; the server holds none.
+    # Each person keeps their own Gemini or Groq key in their browser; it comes with each AI request and is never stored.
     daily-calls-per-user: ${AI_DAILY_CALLS_PER_USER:50}
     gemini:
       model: ${GEMINI_MODEL:gemini-2.5-flash}

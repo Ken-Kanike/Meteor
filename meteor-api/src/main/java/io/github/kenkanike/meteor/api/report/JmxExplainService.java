@@ -71,7 +71,8 @@ public class JmxExplainService {
                 .collect(Collectors.joining("\n", "", "\n")))
                 + "Outline:\n" + outline;
         String hash = ContentHash.of(PROMPT_VERSION + "\n" + planId + "\n" + facts);
-        return reports.findFirstByKindAndInputHash(AiReport.Kind.JMX_EXPLANATION, hash)
+        return reports.findFirstByKindAndInputHashOrderByCreatedAtDesc(AiReport.Kind.JMX_EXPLANATION, hash)
+                .filter(stored -> !ReportService.TEMPLATE_MODEL.equals(stored.getModel()) || !ai.available(userId))
                 .orElseGet(() -> reports.save(write(userId, planId, facts, report, hash)));
     }
 

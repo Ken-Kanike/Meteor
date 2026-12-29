@@ -5,9 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
-import io.github.kenkanike.meteor.api.TestSecrets;
+import io.github.kenkanike.meteor.api.ai.TestAiKeys;
 import io.github.kenkanike.meteor.api.TestcontainersConfiguration;
-import io.github.kenkanike.meteor.api.settings.AiKeyService;
 import io.github.kenkanike.meteor.api.ai.FakeAiServer;
 import io.github.kenkanike.meteor.api.metric.MetricService;
 import io.github.kenkanike.meteor.api.plan.PlanService;
@@ -60,8 +59,12 @@ class RunReportTest {
 
     @DynamicPropertySource
     static void ai(DynamicPropertyRegistry registry) {
-        registry.add("meteor.secrets.key", TestSecrets::randomKey);
         registry.add("meteor.ai.gemini.base-url", () -> AI.baseUrl("gemini"));
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void forgetKeys() {
+        TestAiKeys.clear();
     }
 
     @AfterAll
@@ -91,9 +94,6 @@ class RunReportTest {
     UserService users;
 
     @Autowired
-    AiKeyService aiKeys;
-
-    @Autowired
     MetricService metrics;
 
     private final AtomicReference<String> published = new AtomicReference<>("");
@@ -109,7 +109,7 @@ class RunReportTest {
 
     private Finished finishedRun(long seed) {
         UUID user = users.signIn("user_" + seed, "rep" + seed, null).getId();
-        aiKeys.save(user, "gemini", TestSecrets.API_KEY);
+        TestAiKeys.sendGeminiKey();
         TargetService.NewChallenge challenge = targets.start(user, "report.example.com", VerificationMethod.DNS);
         published.set(challenge.challenge());
         targets.verify(user, challenge.target().getId());
@@ -166,5 +166,20 @@ class RunReportTest {
 
         assertThatThrownBy(() -> reports.report(stranger, f.run().getId())).hasMessageContaining("run");
         assertThatThrownBy(() -> reports.latest(f.user(), f.run().getId())).hasMessageContaining("report");
+    }
+
+    @Test
+    void writesTheReportAgainWithAiOnceAKeyComesWithTheRequest() {
+        Finished f = finishedRun(9310);
+        TestAiKeys.clear();
+        AiReport plain = reports.report(f.user(), f.run().getId());
+        assertThat(plain.getModel()).isEqualTo("meteor-template");
+
+        TestAiKeys.sendGeminiKey();
+        AI.reply("gemini", "## Summary\n\nThe run sent 1000 requests with up to 10 users and p95 stayed at 100 ms.");
+        AiReport better = reports.report(f.user(), f.run().getId());
+
+        assertThat(better.getModel()).isEqualTo("gemini-2.5-flash");
+        assertThat(reports.latest(f.user(), f.run().getId()).getId()).isEqualTo(better.getId());
     }
 }

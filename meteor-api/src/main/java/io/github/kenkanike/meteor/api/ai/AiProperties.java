@@ -4,8 +4,8 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * AI settings. The server holds no AI keys: each person saves their own Gemini or Groq key on the settings page, and
- * their AI requests use it.
+ * AI settings. The server holds no AI keys: each person keeps their own Gemini or Groq key in their browser, and the
+ * web app sends it with their AI requests.
  *
  * @param gemini first choice
  * @param groq used when the first choice fails or has no key

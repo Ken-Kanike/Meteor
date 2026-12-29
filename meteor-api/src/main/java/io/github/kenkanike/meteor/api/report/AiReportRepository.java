@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AiReportRepository extends JpaRepository<AiReport, UUID> {
 
-    Optional<AiReport> findFirstByKindAndInputHash(AiReport.Kind kind, String inputHash);
+    Optional<AiReport> findFirstByKindAndInputHashOrderByCreatedAtDesc(AiReport.Kind kind, String inputHash);
 
     Optional<AiReport> findFirstByRunIdAndKindOrderByCreatedAtDesc(UUID runId, AiReport.Kind kind);
 

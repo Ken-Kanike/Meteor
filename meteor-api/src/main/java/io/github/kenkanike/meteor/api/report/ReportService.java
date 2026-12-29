@@ -90,7 +90,9 @@ public class ReportService {
         String factsJson = JSON.writeValueAsString(facts);
         // The run id is part of the key: two runs with the same numbers still get their own reports.
         String hash = ContentHash.of(PROMPT_VERSION + "\n" + runId + "\n" + factsJson);
-        return reports.findFirstByKindAndInputHash(AiReport.Kind.RUN_REPORT, hash)
+        return reports.findFirstByKindAndInputHashOrderByCreatedAtDesc(AiReport.Kind.RUN_REPORT, hash)
+                // A plain template report is written again once the person brings an AI key.
+                .filter(stored -> !TEMPLATE_MODEL.equals(stored.getModel()) || !ai.available(userId))
                 .orElseGet(() -> reports.save(write(userId, run, facts, factsJson, hash)));
     }
 

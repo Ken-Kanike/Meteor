@@ -3,7 +3,7 @@ package io.github.kenkanike.meteor.api.ai;
 import java.util.Map;
 import java.util.UUID;
 
-/** Supplies a person's own AI keys, decrypted, for the length of one call. */
+/** Supplies a person's own AI keys for the length of one call. */
 public interface AiKeySource {
 
     /**

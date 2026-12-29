@@ -3,9 +3,8 @@ package io.github.kenkanike.meteor.api.report;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import io.github.kenkanike.meteor.api.TestSecrets;
+import io.github.kenkanike.meteor.api.ai.TestAiKeys;
 import io.github.kenkanike.meteor.api.TestcontainersConfiguration;
-import io.github.kenkanike.meteor.api.settings.AiKeyService;
 import io.github.kenkanike.meteor.api.ai.FakeAiServer;
 import io.github.kenkanike.meteor.api.plan.PlanService;
 import io.github.kenkanike.meteor.api.plan.PlanSource;
@@ -46,8 +45,12 @@ class JmxExplainTest {
 
     @DynamicPropertySource
     static void ai(DynamicPropertyRegistry registry) {
-        registry.add("meteor.secrets.key", TestSecrets::randomKey);
         registry.add("meteor.ai.gemini.base-url", () -> AI.baseUrl("gemini"));
+    }
+
+    @org.junit.jupiter.api.AfterEach
+    void forgetKeys() {
+        TestAiKeys.clear();
     }
 
     @AfterAll
@@ -64,13 +67,10 @@ class JmxExplainTest {
     @Autowired
     UserService users;
 
-    @Autowired
-    AiKeyService aiKeys;
-
     @Test
     void explainsAnImportedFileFromARedactedOutlineAndReusesTheAnswer() {
         UUID user = users.signIn("user_9401", "jmx", null).getId();
-        aiKeys.save(user, "gemini", TestSecrets.API_KEY);
+        TestAiKeys.sendGeminiKey();
         String jmx = JmxFiles.write(JmeterPlanConverter.toTestTree(PlanJson.read(PLAN), "Meteor/test"));
         UUID planId = plans.importJmx(user, "Legacy", jmx).plan().getId();
         AI.reply("gemini", "## What this test does\n\nIt opens the cart.");
@@ -87,7 +87,7 @@ class JmxExplainTest {
     @Test
     void refusesPlansThatWereNotImportedFromJmx() {
         UUID user = users.signIn("user_9402", "json", null).getId();
-        aiKeys.save(user, "gemini", TestSecrets.API_KEY);
+        TestAiKeys.sendGeminiKey();
         UUID planId = plans.create(user, PLAN, PlanSource.MANUAL).getId();
 
         assertThatThrownBy(() -> explanations.explain(user, planId)).hasMessageContaining(".jmx");

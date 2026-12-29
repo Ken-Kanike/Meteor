@@ -70,7 +70,7 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of(webOrigin));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "If-Match"));
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "If-Match", "X-Meteor-Gemini-Key", "X-Meteor-Groq-Key"));
         config.setExposedHeaders(List.of("ETag", "Retry-After"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);
