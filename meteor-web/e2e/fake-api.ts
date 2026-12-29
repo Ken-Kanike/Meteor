@@ -43,12 +43,9 @@ const FAKE_CLERK = `(() => {
 /** A small in-memory stand-in for the Meteor api and Clerk, enough to click through the app. */
 export class FakeApi {
   signedIn = true;
-  aiKeys: Record<string, { provider: string; saved: boolean; updatedAt: string | null }> = {
-    gemini: { provider: 'gemini', saved: false, updatedAt: null },
-    groq: { provider: 'groq', saved: false, updatedAt: null },
-  };
-  savedKeys: Record<string, string> = {};
   tokens: (string | null)[] = [];
+  /** The AI key headers each request carried, by path. */
+  aiHeaders: { path: string; gemini?: string; groq?: string }[] = [];
   targets: Record<string, unknown>[] = [];
   plans: Record<string, unknown>[] = [];
   runs: Record<string, unknown>[] = [];
@@ -115,22 +112,14 @@ export class FakeApi {
       return this.json(route, {}, 401);
     }
 
+    const headers = request.headers();
+    this.aiHeaders.push({ path, gemini: headers['x-meteor-gemini-key'], groq: headers['x-meteor-groq-key'] });
+
     if (path === '/me') return this.json(route, { id: 'u1', login: 'ada@example.com', displayName: 'Ada Tester' });
-    if (path === '/settings/ai-keys' && method === 'GET') {
-      return this.json(route, { storageReady: true, keys: [this.aiKeys['gemini'], this.aiKeys['groq']] });
+    const check = /^\/ai\/key-check\/(gemini|groq)$/.exec(path);
+    if (check && method === 'POST') {
+      return this.json(route, headers[`x-meteor-${check[1]}-key`] ? { ok: true, reason: null } : { ok: false, reason: 'no key' });
     }
-    const keyPath = /^\/settings\/ai-keys\/(gemini|groq)(\/check)?$/.exec(path);
-    if (keyPath && method === 'PUT') {
-      this.savedKeys[keyPath[1]] = (body as { apiKey: string }).apiKey;
-      this.aiKeys[keyPath[1]] = { provider: keyPath[1], saved: true, updatedAt: '2027-01-10T10:00:00Z' };
-      return this.json(route, this.aiKeys[keyPath[1]]);
-    }
-    if (keyPath && method === 'DELETE') {
-      delete this.savedKeys[keyPath[1]];
-      this.aiKeys[keyPath[1]] = { provider: keyPath[1], saved: false, updatedAt: null };
-      return route.fulfill({ status: 204 });
-    }
-    if (keyPath && method === 'POST' && keyPath[2]) return this.json(route, { ok: true, reason: null });
     if (path === '/targets' && method === 'GET') return this.json(route, this.targets);
     if (path === '/targets' && method === 'POST') {
       const target = { id: 't1', host: (body as { host: string }).host, method: 'DNS', status: 'PENDING' };

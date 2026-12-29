@@ -17,16 +17,10 @@
         <mat-tab-group animationDuration="0ms" mat-stretch-tabs="false">
           <mat-tab label="Draft with AI">
             <div class="tab">
-              @if (ai(); as status) {
-                @if (!status.available) {
-                  <div class="notice info">
-                    <app-icon name="key" />
-                    <p>Add your own free Gemini or Groq key in <a routerLink="/settings">Settings</a> to draft plans
-                      with AI. You can still write the plan as JSON below.</p>
-                  </div>
-                } @else {
-                  <p class="muted small">You have {{ status.remainingToday }} AI requests left today, using your own key.</p>
-                }
+              @if (!vault.ready()) {
+                <app-key-unlock (unlocked)="refreshAi()" />
+              } @else if (ai(); as status) {
+                <p class="muted small">You have {{ status.remainingToday }} AI requests left today, using your own key.</p>
               }
               <label class="file-drop"><app-icon name="upload" /> OpenAPI or Swagger file
                 <input type="file" accept=".json,.yaml,.yml" (change)="readSpec($event)" /></label>
@@ -58,7 +52,7 @@
                   <input matInput type="number" min="10" max="1800" name="hold" [(ngModel)]="holdSeconds" />
                 </mat-form-field>
               </div>
-              <button mat-flat-button (click)="draftPlan()" [disabled]="busy() || !spec.trim() || !ai()?.available">
+              <button mat-flat-button (click)="draftPlan()" [disabled]="busy() || !spec.trim() || !vault.ready()">
                 <app-icon name="sparkles" /> {{ busy() ? 'Drafting…' : 'Draft the plan' }}
               </button>
               @if (draft(); as d) {

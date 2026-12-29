@@ -81,17 +81,6 @@ export interface AiStatus {
 
 export type AiProviderName = 'gemini' | 'groq';
 
-export interface AiKeyStatus {
-  provider: AiProviderName;
-  saved: boolean;
-  updatedAt: string | null;
-}
-
-export interface AiKeys {
-  storageReady: boolean;
-  keys: AiKeyStatus[];
-}
-
 export interface KeyCheck {
   ok: boolean;
   reason: string | null;
@@ -110,7 +99,8 @@ export interface PairedRunner {
   token: string;
 }
 
-export type RunStatus = 'QUEUED' | 'CLAIMED' | 'RUNNING' | 'STOPPING' | 'DONE' | 'FAILED' | 'CANCELLED';
+export type RunStatus =
+  'QUEUED' | 'CLAIMED' | 'RUNNING' | 'STOPPING' | 'DONE' | 'FAILED' | 'CANCELLED';
 
 export interface Run {
   id: string;

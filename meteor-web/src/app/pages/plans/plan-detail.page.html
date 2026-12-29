@@ -55,6 +55,9 @@
           <button mat-stroked-button type="button" (click)="explain()" [disabled]="busy()"><app-icon name="sparkles" /> Explain this file</button>
         </div>
         <div class="panel-body">
+          @if (vault.hasKeys() && !vault.ready()) {
+            <app-key-unlock />
+          }
           @for (f of i.findings; track f.element + f.kind) {
             <div class="notice warn finding"><app-icon name="alert" /><p><strong>{{ f.element }}</strong>: {{ f.detail }}</p></div>
           }

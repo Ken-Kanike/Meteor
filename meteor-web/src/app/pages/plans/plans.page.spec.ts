@@ -2,6 +2,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { signal } from '@angular/core';
+import { KeyVault } from '../../core/key-vault.service';
 import { PlansPage } from './plans.page';
 
 describe('PlansPage', () => {
@@ -10,7 +12,21 @@ describe('PlansPage', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [PlansPage],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        // An unlocked key in this browser, as the vault would hold after the passphrase is entered.
+        {
+          provide: KeyVault,
+          useValue: {
+            ready: signal(true),
+            hasKeys: signal(true),
+            state: signal('unlocked'),
+            keys: () => ({ groq: 'k' }),
+          },
+        },
+      ],
     });
     http = TestBed.inject(HttpTestingController);
   });
@@ -20,7 +36,9 @@ describe('PlansPage', () => {
   it('drafts a plan with AI, shows the notes and puts the plan in the editor', () => {
     const fixture = TestBed.createComponent(PlansPage);
     http.expectOne('/api/v1/plans').flush([]);
-    http.expectOne('/api/v1/ai/status').flush({ available: true, remainingToday: 20, providers: {} });
+    http
+      .expectOne('/api/v1/ai/status')
+      .flush({ available: true, remainingToday: 20, providers: {} });
     const page = fixture.componentInstance as unknown as Page;
     page.spec = 'openapi: 3.0.0';
     page.users = 80;
@@ -28,8 +46,15 @@ describe('PlansPage', () => {
 
     const req = http.expectOne('/api/v1/ai/plan-drafts');
     expect(req.request.body.users).toBe(80);
-    req.flush({ plan: '{"name":"Drafted"}', notes: ['Prove you own shop.example.com before running this plan.'], provider: 'gemini', model: 'm' });
-    http.expectOne('/api/v1/ai/status').flush({ available: true, remainingToday: 19, providers: {} });
+    req.flush({
+      plan: '{"name":"Drafted"}',
+      notes: ['Prove you own shop.example.com before running this plan.'],
+      provider: 'gemini',
+      model: 'm',
+    });
+    http
+      .expectOne('/api/v1/ai/status')
+      .flush({ available: true, remainingToday: 19, providers: {} });
     fixture.detectChanges();
 
     expect(page.planJson).toContain('"Drafted"');
@@ -40,7 +65,9 @@ describe('PlansPage', () => {
   it('refuses to save JSON that does not parse and opens a saved plan', () => {
     const fixture = TestBed.createComponent(PlansPage);
     http.expectOne('/api/v1/plans').flush([]);
-    http.expectOne('/api/v1/ai/status').flush({ available: false, remainingToday: 0, providers: {} });
+    http
+      .expectOne('/api/v1/ai/status')
+      .flush({ available: false, remainingToday: 0, providers: {} });
     const page = fixture.componentInstance as unknown as Page;
     const router = TestBed.inject(Router);
     const navigate = vi.spyOn(router, 'navigate').mockResolvedValue(true);

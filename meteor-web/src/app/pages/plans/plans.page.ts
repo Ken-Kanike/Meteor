@@ -10,6 +10,8 @@ import { ApiService } from '../../core/api.service';
 import { problemText } from '../../core/errors';
 import { AiStatus, Draft, PlanSummary } from '../../core/models';
 import { Icon } from '../../shared/icon';
+import { KeyUnlock } from '../../shared/key-unlock';
+import { KeyVault } from '../../core/key-vault.service';
 
 const STARTER = `{
   "name": "My first test",
@@ -31,7 +33,17 @@ const STARTER = `{
 
 @Component({
   selector: 'app-plans',
-  imports: [DatePipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatTabsModule, Icon],
+  imports: [
+    DatePipe,
+    FormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatTabsModule,
+    Icon,
+    KeyUnlock,
+  ],
   templateUrl: './plans.page.html',
   styleUrl: './plans.page.scss',
 })
@@ -39,6 +51,7 @@ export class PlansPage {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
 
+  protected readonly vault = inject(KeyVault);
   protected readonly plans = signal<PlanSummary[]>([]);
   protected readonly ai = signal<AiStatus | null>(null);
   protected readonly draft = signal<Draft | null>(null);
@@ -57,11 +70,17 @@ export class PlansPage {
 
   constructor() {
     this.refresh();
+    this.refreshAi();
+  }
+
+  refreshAi(): void {
     this.api.aiStatus().subscribe({ next: (s) => this.ai.set(s), error: () => this.ai.set(null) });
   }
 
   refresh(): void {
-    this.api.plans().subscribe({ next: (p) => this.plans.set(p), error: (e) => this.error.set(problemText(e)) });
+    this.api
+      .plans()
+      .subscribe({ next: (p) => this.plans.set(p), error: (e) => this.error.set(problemText(e)) });
   }
 
   async readSpec(event: Event): Promise<void> {
@@ -87,7 +106,7 @@ export class PlansPage {
             this.draft.set(d);
             this.planJson = JSON.stringify(JSON.parse(d.plan), null, 2);
             this.busy.set(false);
-            this.api.aiStatus().subscribe((s) => this.ai.set(s));
+            this.refreshAi();
           },
           error: (e) => this.fail(e),
         }),

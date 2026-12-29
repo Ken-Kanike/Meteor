@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { Page, expect, test } from '@playwright/test';
 import { FakeApi } from './fake-api';
 
 test('a visitor signs in with Clerk and lands on the dashboard', async ({ page }) => {
@@ -21,28 +21,47 @@ test('a visitor signs in with Clerk and lands on the dashboard', async ({ page }
   expect(api.tokens.every((t) => t === 'Bearer fake-session-token')).toBe(true);
 });
 
-test('saves an AI key without ever showing it again', async ({ page }) => {
-  const api = new FakeApi();
-  await api.install(page);
-
+async function addGroqKey(page: Page) {
   await page.goto('/settings');
+  await page.getByLabel('Passphrase', { exact: true }).fill('correct horse battery');
+  await page.getByLabel('Passphrase again').fill('correct horse battery');
+  await page.getByRole('button', { name: 'Set passphrase' }).click();
   const groq = page.getByRole('article', { name: 'Groq key' });
   await groq.getByLabel('Groq API key').fill('gsk_example_test_key_value_123');
   await groq.getByRole('button', { name: 'Save key' }).click();
+  await expect(groq.getByText('Groq key saved in this browser.')).toBeVisible();
+  return groq;
+}
 
-  await expect(groq.getByText('Groq key saved.')).toBeVisible();
-  await expect(groq.getByText('Saved', { exact: false }).first()).toBeVisible();
-  await expect(page.locator('input[type="password"]')).toHaveCount(1);
+test('keeps the AI key in the browser, locked, and sends it only with AI requests', async ({ page }) => {
+  const api = new FakeApi();
+  await api.install(page);
+
+  const groq = await addGroqKey(page);
   await expect(page.getByText('gsk_example_test_key_value_123')).toHaveCount(0);
-  expect(api.savedKeys['groq']).toBe('gsk_example_test_key_value_123');
+  const stored = await page.evaluate(() => JSON.stringify(localStorage));
+  expect(stored).toContain('meteor-ai-keys.user_test');
+  expect(stored).not.toContain('gsk_example_test_key_value_123');
 
   await groq.getByRole('button', { name: 'Test key' }).click();
   await expect(groq.getByText('The key works.')).toBeVisible();
+  expect(api.aiHeaders.find((h) => h.path === '/ai/key-check/groq')?.groq).toBe('gsk_example_test_key_value_123');
+  expect(api.aiHeaders.filter((h) => !h.path.startsWith('/ai/')).every((h) => !h.groq && !h.gemini)).toBe(true);
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Unlock your keys' })).toBeVisible();
+  await page.getByLabel('Passphrase', { exact: true }).fill('wrong passphrase');
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await expect(page.getByText('That passphrase is not right.')).toBeVisible();
+  await page.getByLabel('Passphrase', { exact: true }).fill('correct horse battery');
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await expect(groq.getByRole('button', { name: 'Test key' })).toBeVisible();
 });
 
 test('verify a host, draft a plan with AI, run it and read the report', async ({ page }) => {
   const api = new FakeApi();
   await api.install(page);
+  await addGroqKey(page);
 
   await page.goto('/hosts');
   await page.getByLabel('Host name').fill('shop.example.com');
@@ -52,6 +71,10 @@ test('verify a host, draft a plan with AI, run it and read the report', async ({
   await expect(page.getByText('shop.example.com is verified')).toBeVisible();
 
   await page.goto('/plans');
+  // A full page load locks the keys again; the plans page asks for the passphrase.
+  await page.getByLabel('Passphrase').fill('correct horse battery');
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await expect(page.getByText('AI requests left today')).toBeVisible();
   await page.getByLabel('Or paste the spec').fill('openapi: 3.0.3\npaths: {}');
   await page.getByRole('button', { name: 'Draft the plan' }).click();
   await expect(page.getByText('Prove you own shop.example.com')).toBeVisible();
@@ -70,4 +93,5 @@ test('verify a host, draft a plan with AI, run it and read the report', async ({
 
   const draft = api.requests.find((r) => r.path === '/ai/plan-drafts');
   expect(draft?.body).toMatchObject({ users: 50, holdSeconds: 300 });
+  expect(api.aiHeaders.find((h) => h.path === '/ai/plan-drafts')?.groq).toBe('gsk_example_test_key_value_123');
 });

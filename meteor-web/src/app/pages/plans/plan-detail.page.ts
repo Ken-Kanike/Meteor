@@ -10,15 +10,28 @@ import { problemText } from '../../core/errors';
 import { Inspection, PlanView, Report, Runner } from '../../core/models';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
 import { Icon } from '../../shared/icon';
+import { KeyUnlock } from '../../shared/key-unlock';
+import { KeyVault } from '../../core/key-vault.service';
 
 @Component({
   selector: 'app-plan-detail',
-  imports: [FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MarkdownPipe, Icon],
+  imports: [
+    FormsModule,
+    RouterLink,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MarkdownPipe,
+    Icon,
+    KeyUnlock,
+  ],
   templateUrl: './plan-detail.page.html',
   styleUrl: './plans.page.scss',
 })
 export class PlanDetailPage implements OnInit {
   private readonly api = inject(ApiService);
+  protected readonly vault = inject(KeyVault);
   private readonly router = inject(Router);
 
   /** Plan id from the route. */

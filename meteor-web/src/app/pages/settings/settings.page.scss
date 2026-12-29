@@ -101,3 +101,28 @@
   height: 3rem;
   border-radius: 50%;
 }
+
+.vault {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.1rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  background: var(--accent-soft);
+
+  h3 {
+    font-size: 1rem;
+  }
+
+  p {
+    margin: 0.2rem 0 0;
+  }
+}
+
+.vault-button {
+  margin-top: 0.2rem;
+}
+
+.forget {
+  justify-self: start;
+}

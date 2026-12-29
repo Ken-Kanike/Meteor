@@ -2,8 +2,6 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
-  AiKeyStatus,
-  AiKeys,
   AiProviderName,
   AiStatus,
   Challenge,
@@ -148,19 +146,13 @@ export class ApiService {
     return this.http.post<Report>(`${this.base}/runs/${id}/report`, {});
   }
 
-  aiKeys(): Observable<AiKeys> {
-    return this.http.get<AiKeys>(`${this.base}/settings/ai-keys`);
-  }
-
-  saveAiKey(provider: AiProviderName, apiKey: string): Observable<AiKeyStatus> {
-    return this.http.put<AiKeyStatus>(`${this.base}/settings/ai-keys/${provider}`, { apiKey });
-  }
-
-  removeAiKey(provider: AiProviderName): Observable<void> {
-    return this.http.delete<void>(`${this.base}/settings/ai-keys/${provider}`);
-  }
-
-  checkAiKey(provider: AiProviderName): Observable<KeyCheck> {
-    return this.http.post<KeyCheck>(`${this.base}/settings/ai-keys/${provider}/check`, {});
+  /** Tries a key with one tiny call. The key goes in its header for that call only; the api never stores it. */
+  checkAiKey(provider: AiProviderName, apiKey: string): Observable<KeyCheck> {
+    const header = provider === 'gemini' ? 'X-Meteor-Gemini-Key' : 'X-Meteor-Groq-Key';
+    return this.http.post<KeyCheck>(
+      `${this.base}/ai/key-check/${provider}`,
+      {},
+      { headers: { [header]: apiKey } },
+    );
   }
 }

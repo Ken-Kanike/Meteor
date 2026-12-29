@@ -10,6 +10,10 @@
   @if (error()) {
     <div class="notice bad" role="alert"><app-icon name="alert" /><p>{{ error() }}</p></div>
   }
+  @if (waiting()) {
+    <app-key-unlock (unlocked)="write()" />
+    <div class="button-row"><button mat-stroked-button type="button" (click)="write()">Write it without AI</button></div>
+  }
   @if (writing()) {
     <div class="notice info" role="status"><app-icon name="sparkles" /><p>Writing the report…</p></div>
   }
@@ -49,6 +53,13 @@
           Written {{ r.createdAt | date: 'MMM d, HH:mm' }} by {{ r.model === 'meteor-template' ? 'Meteor, without AI' : r.model }}.
           Every number above comes from the run’s measurements.
         </p>
+        @if (plain()) {
+          @if (vault.ready()) {
+            <button mat-stroked-button type="button" (click)="write()" [disabled]="writing()"><app-icon name="sparkles" /> Write it again with AI</button>
+          } @else {
+            <app-key-unlock (unlocked)="write()" />
+          }
+        }
       </div>
     </section>
 
