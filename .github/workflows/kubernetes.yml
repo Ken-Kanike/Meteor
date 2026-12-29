@@ -53,8 +53,7 @@ jobs:
         run: |
           kubectl create secret generic meteor-secrets \
             --from-literal=SPRING_DATASOURCE_PASSWORD="$(openssl rand -hex 16)" \
-            --from-literal=CLERK_ISSUER= \
-            --from-literal=METEOR_SECRETS_KEY="$(openssl rand -base64 32)"
+            --from-literal=CLERK_ISSUER=
 
       - name: Install the chart
         run: helm install meteor deploy/helm/meteor --set imagePullPolicy=Never --wait --timeout 10m

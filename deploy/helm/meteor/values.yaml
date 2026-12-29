@@ -1,8 +1,8 @@
 # Default values for the Meteor chart.
 #
 # Secrets never go in this file. Create a Secret yourself and name it in existingSecret; it should hold
-# SPRING_DATASOURCE_PASSWORD, CLERK_ISSUER and METEOR_SECRETS_KEY (32 random bytes, base64, which encrypts each
-# person's saved AI keys). The manifest signing key goes in its own Secret, named in manifestKeySecret.
+# SPRING_DATASOURCE_PASSWORD and CLERK_ISSUER. The manifest signing key goes in its own Secret, named in
+# manifestKeySecret. AI keys stay in each person's browser, so the chart holds none.
 
 imageRegistry: ghcr.io/ken-kanike
 imagePullPolicy: IfNotPresent
