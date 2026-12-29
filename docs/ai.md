@@ -35,9 +35,12 @@ report is written again with AI once the person brings a key. How keys are handl
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Model used with a person's Gemini key |
-| `GROQ_MODEL` | `llama-3.3-70b-versatile` | Model used with a person's Groq key |
+| `GEMINI_MODEL` | `gemini-3.8-flash` | Model used with a person's Gemini key |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Model used with a person's Groq key |
 | `AI_DAILY_CALLS_PER_USER` | 50 | Per person per UTC day, a guard against a stuck page using up their quota |
 
-A circuit breaker per person and provider skips one that fails half of its last six calls, for two minutes. Answers are stored
+Providers retire models. When that happens Meteor says so instead of blaming the key; set `GEMINI_MODEL` or
+`GROQ_MODEL` on the api to the replacement named on the provider's deprecations page.
+
+A circuit breaker per person, provider and key skips one that fails half of its last six calls, for two minutes. Answers are stored
 by a hash of their input, so asking again is free.
