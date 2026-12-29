@@ -27,6 +27,7 @@ async function addGroqKey(page: Page) {
   await page.getByLabel('Passphrase again').fill('correct horse battery');
   await page.getByRole('button', { name: 'Set passphrase' }).click();
   const groq = page.getByRole('article', { name: 'Groq key' });
+  await groq.getByRole('button', { name: 'Add Groq key' }).click();
   await groq.getByLabel('Groq API key').fill('gsk_example_test_key_value_123');
   await groq.getByRole('button', { name: 'Save key' }).click();
   await expect(groq.getByText('Groq key saved in this browser.')).toBeVisible();
@@ -56,6 +57,30 @@ test('keeps the AI key in the browser, locked, and sends it only with AI request
   await page.getByLabel('Passphrase', { exact: true }).fill('correct horse battery');
   await page.getByRole('button', { name: 'Unlock' }).click();
   await expect(groq.getByRole('button', { name: 'Test key' })).toBeVisible();
+});
+
+test('adds a second provider and tries it first', async ({ page }) => {
+  const api = new FakeApi();
+  await api.install(page);
+  const groq = await addGroqKey(page);
+  await expect(groq.getByText('Tried first')).toHaveCount(0);
+
+  const openai = page.getByRole('article', { name: 'OpenAI key' });
+  await openai.getByRole('button', { name: 'Add OpenAI key' }).click();
+  await openai.getByLabel('OpenAI API key').fill('sk-example_test_key_value_123');
+  await openai.getByRole('button', { name: 'Save key' }).click();
+  await expect(groq.getByText('Tried first')).toBeVisible();
+  await openai.getByRole('button', { name: 'Try OpenAI first' }).click();
+  await expect(openai.getByText('Tried first')).toBeVisible();
+  await openai.getByRole('button', { name: 'Test key' }).click();
+  await expect(openai.getByText('The key works.')).toBeVisible();
+  const sent = api.aiHeaders.find((h) => h.path === '/ai/key-check/openai');
+  expect(sent?.openai).toBe('sk-example_test_key_value_123');
+  expect(sent?.first).toBe('openai');
+  await page.setViewportSize({ width: 1280, height: 1500 });
+  if (process.env['SHOT']) await page.screenshot({ path: '/tmp/set-d.png' });
+  await page.setViewportSize({ width: 390, height: 1900 });
+  if (process.env['SHOT']) await page.screenshot({ path: '/tmp/set-m.png' });
 });
 
 test('verify a host, draft a plan with AI, run it and read the report', async ({ page }) => {

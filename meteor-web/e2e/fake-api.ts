@@ -45,7 +45,7 @@ export class FakeApi {
   signedIn = true;
   tokens: (string | null)[] = [];
   /** The AI key headers each request carried, by path. */
-  aiHeaders: { path: string; gemini?: string; groq?: string }[] = [];
+  aiHeaders: { path: string; gemini?: string; groq?: string; openai?: string; first?: string }[] = [];
   targets: Record<string, unknown>[] = [];
   plans: Record<string, unknown>[] = [];
   runs: Record<string, unknown>[] = [];
@@ -114,10 +114,11 @@ export class FakeApi {
     }
 
     const headers = request.headers();
-    this.aiHeaders.push({ path, gemini: headers['x-meteor-gemini-key'], groq: headers['x-meteor-groq-key'] });
+    this.aiHeaders.push({ path, gemini: headers['x-meteor-gemini-key'], groq: headers['x-meteor-groq-key'],
+      openai: headers['x-meteor-openai-key'], first: headers['x-meteor-ai-first'] });
 
     if (path === '/me') return this.json(route, { id: 'u1', login: 'ada@example.com', displayName: 'Ada Tester' });
-    const check = /^\/ai\/key-check\/(gemini|groq)$/.exec(path);
+    const check = /^\/ai\/key-check\/(gemini|groq|mistral|openrouter|openai|anthropic|deepseek)$/.exec(path);
     if (check && method === 'POST') {
       return this.json(route, headers[`x-meteor-${check[1]}-key`] ? { ok: true, reason: null } : { ok: false, reason: 'no key' });
     }
