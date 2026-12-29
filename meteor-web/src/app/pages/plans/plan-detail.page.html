@@ -11,7 +11,7 @@
   @if (plan(); as p) {
     <header class="page-header">
       <div>
-        <span class="eyebrow"><app-icon name="plans" [size]="15" /> {{ p.source === 'JMX' ? '.jmx file' : 'Meteor plan' }} · version {{ p.version }}</span>
+        <span class="eyebrow"><app-icon name="plans" [size]="15" /> {{ p.source === 'JMX' ? '.jmx file' : 'Meteor plan' }}, version {{ p.version }}</span>
         <h1 class="page-title">{{ p.name }}</h1>
       </div>
       <div class="button-row">

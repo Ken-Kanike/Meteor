@@ -1,9 +1,7 @@
 <div class="page">
   <header class="page-header">
     <div>
-      <h1 class="page-title">
-        Dashboard
-      </h1>
+      <h1 class="page-title">Dashboard</h1>
       <p class="page-lead">
         @if (auth.person(); as me) { Welcome back, {{ firstName(me.name) }}. }
         Here’s where your load tests stand.
@@ -23,7 +21,7 @@
       <div><div class="stat-value">{{ loading() ? '–' : plans().length }}</div><div class="stat-label">Plans</div></div></div>
     <div class="stat"><span class="stat-icon"><app-icon name="terminal" /></span>
       <div><div class="stat-value">{{ loading() ? '–' : activeRunners().length }}</div><div class="stat-label">Runners</div></div></div>
-    <div class="stat"><span class="stat-icon"><app-icon name="runs" /></span>
+    <div class="stat"><span class="stat-icon"><app-icon name="rocket" /></span>
       <div><div class="stat-value">{{ loading() ? '–' : runs().length }}</div><div class="stat-label">Runs</div></div></div>
   </div>
 

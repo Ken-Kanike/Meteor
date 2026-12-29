@@ -18,6 +18,7 @@ Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryS
 export interface Series {
   label: string;
   values: number[];
+  /** A theme colour token, such as --chart-1. */
   color: string;
   /** Shade the area under the line. */
   fill?: boolean;
@@ -27,7 +28,7 @@ export interface Series {
 @Component({
   selector: 'app-line-chart',
   template: `<div class="wrap"><canvas #canvas [attr.aria-label]="title()" role="img"></canvas></div>`,
-  styles: `.wrap { position: relative; height: 15rem; }`,
+  styles: `.wrap { position: relative; height: 17rem; }`,
 })
 export class LineChart implements AfterViewInit, OnDestroy {
   readonly title = input.required<string>();
@@ -44,6 +45,7 @@ export class LineChart implements AfterViewInit, OnDestroy {
       this.theme.theme();
       if (this.chart) {
         this.chart.options = this.options();
+        this.chart.data.datasets = this.series().map((s) => this.dataset(s));
         this.chart.update('none');
       }
     });
@@ -70,7 +72,7 @@ export class LineChart implements AfterViewInit, OnDestroy {
   /** Axis and text colours come from the page's theme tokens, so the chart follows light and dark mode. */
   private options() {
     const css = getComputedStyle(document.documentElement);
-    const muted = css.getPropertyValue('--faint').trim() || '#888';
+    const muted = css.getPropertyValue('--muted').trim() || '#888';
     const grid = css.getPropertyValue('--border').trim() || '#ddd';
     const font = { family: css.getPropertyValue('--font').trim() || 'sans-serif', size: 12 };
     const unit = this.unit();
@@ -105,11 +107,12 @@ export class LineChart implements AfterViewInit, OnDestroy {
   }
 
   private dataset(s: Series) {
+    const color = getComputedStyle(document.documentElement).getPropertyValue(s.color).trim() || '#7f8fff';
     return {
       label: s.label,
       data: s.values,
-      borderColor: s.color,
-      backgroundColor: s.color + '22',
+      borderColor: color,
+      backgroundColor: color + '22',
       fill: s.fill ?? false,
       pointRadius: 0,
       borderWidth: 2,

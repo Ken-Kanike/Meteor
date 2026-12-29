@@ -46,7 +46,7 @@
     }
 
     <section class="panel">
-      <div class="panel-head"><div><h2>Summary</h2></div></div>
+      <div class="panel-head"><div><h2>What it means</h2></div></div>
       <div class="panel-body">
         <div class="markdown" [innerHTML]="r.markdown | markdown"></div>
         <p class="muted small written">
@@ -64,6 +64,7 @@
     </section>
 
     @if (facts(); as f) {
+      @if (f.analysis.labels.length) {
       <section class="panel">
         <div class="panel-head"><div><h2>Busiest requests</h2></div></div>
         <div class="panel-body flush table-wrap">
@@ -77,6 +78,7 @@
           </table>
         </div>
       </section>
+      }
     }
   }
 </div>

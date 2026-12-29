@@ -58,9 +58,6 @@ import { Icon } from './icon';
       gap: 0.6rem;
       flex: 1;
     }
-    .unlock button {
-      margin-top: 0.2rem;
-    }
   `,
 })
 export class KeyUnlock {

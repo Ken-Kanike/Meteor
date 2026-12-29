@@ -77,7 +77,7 @@
               </div>
             </div>
             @if (saved(p.name); as at) {
-              <span class="badge good"><app-icon name="check" [size]="14" /> Saved · {{ at | date: 'mediumDate' }}</span>
+              <span class="badge good"><app-icon name="check" [size]="14" /> Saved {{ at | date: 'mediumDate' }}</span>
             } @else {
               <span class="badge">Not set</span>
             }

@@ -10,10 +10,10 @@
       <div>
         <h1 class="page-title title-row">Run <app-status-chip [status]="r.status" /></h1>
         <p class="page-lead">
-          {{ r.users }} users · {{ r.rampUpSeconds }} s ramp-up · {{ r.holdSeconds }} s at peak · started
+          {{ r.users }} users, {{ r.rampUpSeconds }} s ramp-up, {{ r.holdSeconds }} s at peak, started
           {{ r.createdAt | date: 'MMM d, HH:mm' }}
           @if (r.stopReason) {
-            · {{ r.stopReason }}
+           , {{ r.stopReason }}
           }
         </p>
       </div>
@@ -50,9 +50,9 @@
           unit="ms"
           [labels]="series().labels"
           [series]="[
-            { label: 'p50', values: series().p50, color: '#22c55e' },
-            { label: 'p95', values: series().p95, color: '#8b7dff', fill: true },
-            { label: 'p99', values: series().p99, color: '#f472b6' }
+            { label: 'p50', values: series().p50, color: '--chart-1' },
+            { label: 'p95', values: series().p95, color: '--chart-2', fill: true },
+            { label: 'p99', values: series().p99, color: '--chart-3' }
           ]"
         />
       </div>
@@ -63,14 +63,14 @@
         <div class="panel-head"><div><h2>Requests per second</h2></div></div>
         <div class="panel-body">
           <app-line-chart title="Requests per second" [labels]="series().labels"
-            [series]="[{ label: 'requests', values: series().rps, color: '#38bdf8', fill: true }]" />
+            [series]="[{ label: 'requests', values: series().rps, color: '--chart-1', fill: true }]" />
         </div>
       </section>
       <section class="panel">
         <div class="panel-head"><div><h2>Errors</h2></div></div>
         <div class="panel-body">
           <app-line-chart title="Error rate per second" unit="%" [labels]="series().labels"
-            [series]="[{ label: 'errors', values: series().errorPercent, color: '#f87171', fill: true }]" />
+            [series]="[{ label: 'errors', values: series().errorPercent, color: '--chart-bad', fill: true }]" />
         </div>
       </section>
     </div>

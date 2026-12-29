@@ -39,7 +39,7 @@
   place-items: center;
   width: 2.2rem;
   height: 2.2rem;
-  border-radius: 10px;
+  border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent-text);
 }
@@ -72,10 +72,6 @@
 .masked {
   color: var(--faint);
   letter-spacing: 0.1em;
-}
-
-.form-buttons {
-  padding-top: 0.2rem;
 }
 
 .console {
@@ -117,10 +113,6 @@
   p {
     margin: 0.2rem 0 0;
   }
-}
-
-.vault-button {
-  margin-top: 0.2rem;
 }
 
 .forget {

@@ -93,6 +93,7 @@ export class FakeApi {
         body,
       });
     });
+    await page.route('**/.well-known/meteor-keys', (route) => this.json(route, { keys: [] }));
     await page.route('**/api/v1/**', (route) => this.handle(route));
   }
 

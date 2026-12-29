@@ -14,7 +14,17 @@ export interface Person {
 /** Brand colours passed to Clerk's sign-in screens so they match the app. */
 const APPEARANCE = {
   variables: {
-    colorPrimary: '#6d5dfc',
+    colorPrimary: '#6f8bff',
+    colorPrimaryForeground: '#050817',
+    colorBackground: '#0a1024',
+    colorForeground: '#eef2ff',
+    colorMuted: '#0d1530',
+    colorMutedForeground: '#a7b1d6',
+    colorNeutral: '#c9d4ff',
+    colorInput: '#101936',
+    colorInputForeground: '#eef2ff',
+    colorDanger: '#ff8a93',
+    colorSuccess: '#5ee0a8',
     borderRadius: '0.625rem',
     fontFamily: "'Inter Variable', Inter, ui-sans-serif, system-ui, sans-serif",
   },

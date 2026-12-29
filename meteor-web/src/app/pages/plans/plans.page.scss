@@ -7,7 +7,7 @@
 
 .saved {
   position: sticky;
-  top: 1.5rem;
+  top: calc(var(--bar) + 1.5rem);
 }
 
 .tab {
@@ -79,7 +79,7 @@
   place-items: center;
   width: 2rem;
   height: 2rem;
-  border-radius: 9px;
+  border-radius: 50%;
   background: var(--accent-soft);
   color: var(--accent-text);
   flex: none;
@@ -114,10 +114,6 @@
     color: var(--text);
     text-decoration: none;
   }
-}
-
-.start {
-  margin-top: 0.2rem;
 }
 
 .finding {

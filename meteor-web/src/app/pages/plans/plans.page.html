@@ -112,7 +112,7 @@
                   <span class="plan-icon"><app-icon [name]="p.source === 'JMX' ? 'upload' : p.source === 'AI' ? 'sparkles' : 'plans'" /></span>
                   <span class="plan-text">
                     <strong>{{ p.name }}</strong>
-                    <span class="muted small">{{ p.source === 'JMX' ? '.jmx file' : 'Meteor plan' }} · {{ p.updatedAt | date: 'MMM d, HH:mm' }}</span>
+                    <span class="muted small">{{ p.source === 'JMX' ? '.jmx file' : 'Meteor plan' }}, {{ p.updatedAt | date: 'MMM d, HH:mm' }}</span>
                   </span>
                   <app-icon name="arrowRight" [size]="16" class="go" />
                 </a>
