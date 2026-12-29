@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import io.github.kenkanike.meteor.api.ai.AiLimitException;
 import io.github.kenkanike.meteor.api.ai.AiUnavailableException;
+import io.github.kenkanike.meteor.api.settings.SecretCipher;
 
 /**
  * Turns domain errors into RFC 9457 problem details.
@@ -31,6 +32,11 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(AiUnavailableException.class)
     ProblemDetail aiUnavailable(AiUnavailableException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
+
+    @ExceptionHandler(SecretCipher.SecretsNotConfiguredException.class)
+    ProblemDetail secretsOff(SecretCipher.SecretsNotConfiguredException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
     }
 
