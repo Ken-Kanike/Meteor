@@ -28,7 +28,7 @@ const TONE: Record<string, string> = {
     }
     .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: currentColor; }
     .good { color: var(--good); }
-    .busy { color: var(--accent-text); }
+    .busy { color: var(--text); }
     .busy .dot { animation: pulse 1.2s ease-in-out infinite; }
     .wait { color: var(--warn); }
     .bad { color: var(--bad); }
