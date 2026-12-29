@@ -77,6 +77,7 @@ Keep this file private. It goes to Render as a secret file in step 4.
    | `CLERK_ISSUER` | The Clerk Frontend API URL from step 2 |
    | `METEOR_WEB_ORIGIN` | Your Vercel address, such as `https://meteorjs.vercel.app`, with no trailing slash |
 
+   The first deploy fails, because the signing key isn't there yet. That is expected; step 3 fixes it.
 3. Open the service's **Environment > Secret Files**, add a file named `meteor-manifest-key.pem` and paste the
    contents of the file from step 3. Save, and let Render deploy.
 4. Note the service's address at the top of its page. If it isn't `https://meteor-api.onrender.com` (Render adds
