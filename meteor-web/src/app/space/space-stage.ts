@@ -48,6 +48,13 @@ import { SpaceService } from './space.service';
       object-fit: cover;
       object-position: 60% 50%;
     }
+    /* The wide still is 12:5, wider than most windows, and shares the scene's camera. Filling the height and cropping
+       both sides equally puts every part where the 3D scene will draw it. */
+    @media (min-aspect-ratio: 5/4) {
+      .still img {
+        object-position: 50% 50%;
+      }
+    }
     .still {
       transition:
         opacity 1.1s ease 0.2s,
