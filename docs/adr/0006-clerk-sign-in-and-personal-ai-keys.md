@@ -16,14 +16,16 @@ People sign in with Clerk, by email or Google. The web app loads Clerk's browser
 token as a bearer token; the api is an OAuth 2 resource server that checks the token's signature, issuer, expiry
 and authorized party, and keeps users by their Clerk user id. The api keeps no session, so it needs no CSRF tokens.
 
-Each person saves their own Gemini or Groq key on a Settings page. The api encrypts keys with AES-256-GCM under a
-key from the host's environment, never returns them, and uses them only for that person's own AI requests. The
-server holds no AI key. One database stays: per-person databases would add setup for every user and give little
-in return.
+Each person adds their own Gemini or Groq key on a Settings page. The key stays in their browser, sealed with
+AES-256-GCM under a key derived from their passphrase, and the web app sends it with their AI requests only. The api
+uses it for that request and never stores it, so the server holds no AI key and nobody has to trust it with one.
+Calling the providers straight from the browser would hide keys from the api too, but it would move the redaction
+and the number checks out of the Java service, so the api stays the only caller. One database stays: per-person
+databases would add setup for every user and give little in return.
 
 ## Consequences
 
 - No OAuth app to register; a Clerk development instance works on any address, including `*.vercel.app`.
 - Clerk's production instances need a domain of one's own, and that domain must be added to the web app's CSP.
-- A lost or changed `METEOR_SECRETS_KEY` makes saved AI keys unreadable; people then save them again.
+- Keys must be added again on each browser or device, and a forgotten passphrase means adding them again.
 - Each person spends only their own AI quota, and AI is off for anyone who hasn't saved a key.

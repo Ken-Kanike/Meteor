@@ -62,7 +62,6 @@ sequenceDiagram
 | Table | Holds |
 | --- | --- |
 | `app_user` | Clerk user id and email |
-| `user_ai_key` | Each person's own AI keys, encrypted |
 | `runner` | Paired runners, token hash only |
 | `target` | Hosts, proof method, status, expiry |
 | `test_plan` | Plan JSON or `.jmx` XML, with an optimistic-lock version |

@@ -25,16 +25,25 @@ tokens are shown once and stored only as SHA-256 hashes; users can revoke them.
 
 ## AI keys
 
-Each person saves their own Gemini or Groq key on the Settings page. The api encrypts it with AES-256-GCM under
-`METEOR_SECRETS_KEY` before it is stored, with a fresh nonce per key and the user id and provider bound in as
-associated data, so a copied database reveals nothing and a stored key can't be moved to another account. Keys
-are never sent back to the browser, never logged and never written to the audit log; the page only learns which
-providers have one. A key is decrypted only for the length of that person's own AI request. Removing a key deletes
-its row, and deleting an account deletes its keys.
+Meteor's server never stores anyone's AI key. Each person adds their own Gemini or Groq key on the Settings page,
+and it stays in their browser:
+
+- The browser derives an AES-256-GCM key from the person's passphrase with PBKDF2-SHA256 (600,000 rounds and a
+  random salt) and seals the AI keys with it in local storage, one record per Clerk user. The passphrase itself is
+  never stored or sent anywhere.
+- Unlocked keys live only in the page's memory, until the tab closes or the person presses Lock now.
+- The web app adds them, as `X-Meteor-Gemini-Key` and `X-Meteor-Groq-Key`, only to calls that use AI: plan drafts,
+  run reports, `.jmx` explanations, the AI status and the key check. Every call goes over HTTPS.
+- The api uses a key for that one request. It never writes it to the database, the audit log or the logs, never
+  returns it, and logs a provider failure by its exception type only.
+
+The trade-off: keys must be added again on each browser or device, and a forgotten passphrase means removing the
+keys from that browser and adding them again. Anyone with access to the unlocked browser tab can use the keys, as
+with any saved credential; revoke a key in the provider's console if a device is lost.
 
 ## Secrets
 
-Server keys live only in the host's environment settings or secret files. `.env.example` holds placeholders, gitleaks
+Server secrets live only in the host's environment settings or secret files. `.env.example` holds placeholders, gitleaks
 scans every push and the full history, and Trivy scans for secrets, vulnerable dependencies and config mistakes.
 Prompts to AI providers go through a redactor first, and AI-written text is rendered through Angular's sanitizer.
 

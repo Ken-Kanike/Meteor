@@ -16,8 +16,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- A Settings page where each person saves, tests, replaces and removes their own AI keys. Keys are encrypted with
-  AES-256-GCM under `METEOR_SECRETS_KEY` and never sent back to the browser.
+- A Settings page where each person adds, tests, replaces and removes their own AI keys. Keys stay in their
+  browser, sealed with AES-256-GCM under a passphrase, and are sent only with their own AI requests; the server
+  never stores them.
 - CI saves screenshots of every screen in light and dark mode as a build artifact.
 
 ## [0.1.0] - 2026-12-28

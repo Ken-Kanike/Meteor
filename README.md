@@ -142,7 +142,7 @@ flowchart LR
 | Framework | Spring Boot 4, Spring Web MVC | Mature, well-known Java platform |
 | Data | Spring Data JPA, Hibernate, PostgreSQL | Relational data with simple repositories |
 | Schema changes | Liquibase | Versioned, reviewable database changes |
-| Security | Spring Security resource server checking Clerk session tokens (email and Google sign-in), AES-256-GCM for saved AI keys | No passwords stored; standard flows |
+| Security | Spring Security resource server checking Clerk session tokens (email and Google sign-in), AI keys kept in each browser under a passphrase and sent per request | No passwords stored; standard flows |
 | Messaging | Apache Kafka with Spring for Apache Kafka | Event-driven path for live metrics |
 | Gateway | Spring Cloud Gateway | One entry point with routing and limits |
 | Resilience | Resilience4j circuit breakers and retries, Bucket4j rate limits | Keeps free-tier providers from failing the whole app |
@@ -195,7 +195,6 @@ erDiagram
 | Table | Key columns | Notes |
 | --- | --- | --- |
 | `app_user` | id, clerk_user_id, login, display_name, created_at | No passwords stored; Clerk handles sign-in |
-| `user_ai_key` | id, user_id, provider, ciphertext, updated_at | Each person's own Gemini or Groq key, encrypted with AES-256-GCM |
 | `runner` | id, user_id, name, token_hash, last_seen_at, version | Pairing token shown once, stored as a SHA-256 hash |
 | `target` | id, user_id, host, method (DNS or FILE), challenge_hash, status, verified_at, expires_at | One row per host; re-checked every 30 days |
 | `test_plan` | id, user_id, name, source (AI, JMX, MANUAL), plan_json, jmx_xml, version, updated_at | `plan_json` follows the Meteor plan schema |
@@ -315,9 +314,8 @@ No key, password or token is ever committed. Every secret lives only in the host
 | --- | --- |
 | `SPRING_DATASOURCE_URL`, `_USERNAME`, `_PASSWORD` | Render environment settings |
 | `CLERK_ISSUER`, `METEOR_WEB_ORIGIN` | Render environment settings (not secret) |
-| `METEOR_SECRETS_KEY` | Render environment settings |
 | `CLERK_PUBLISHABLE_KEY` | Vercel environment variables (public by design) |
-| Each person's Gemini or Groq key | Meteor's database, encrypted, saved from the Settings page |
+| Each person's Gemini or Groq key | Their own browser, locked with their passphrase; never on the server |
 | `MANIFEST_SIGNING_KEY_PATH` | Render secret file |
 | Runner pairing token | The user's own machine, as an environment variable |
 
@@ -500,18 +498,24 @@ Diagrams are written in Mermaid, so GitHub draws them and they change with the c
 
 ## Deploying for free
 
-[docs/self-hosting.md](docs/self-hosting.md) walks through it step by step. In short, you need:
+[docs/self-hosting.md](docs/self-hosting.md) has every click. In order:
 
-| Account | What to set up there |
-| --- | --- |
-| Neon | A Postgres project; copy its JDBC URL, user and password |
-| Clerk | An application with Email and Google turned on; copy the publishable key and the Frontend API URL |
-| Render | New > Blueprint from this repo; set the Neon values, `CLERK_ISSUER`, `METEOR_WEB_ORIGIN` and `METEOR_SECRETS_KEY`, and add the secret file `meteor-manifest-key.pem` |
-| Vercel | Import the repo with root directory `meteor-web`, set `CLERK_PUBLISHABLE_KEY`, check the api address in `vercel.json` |
+1. **Neon:** create a project and copy the direct connection's host, database, user and password. The JDBC URL is
+   `jdbc:postgresql://<host>/<database>?sslmode=require`.
+2. **Clerk:** create an application with **Email** and **Google** turned on. From **API keys**, copy the
+   publishable key (`pk_test_...`) and the Frontend API URL. Optionally add the `email` and `name` session token
+   claims shown in the guide.
+3. **Signing key:** on your own machine, run `openssl genpkey -algorithm ed25519 -out meteor-manifest-key.pem`.
+4. **Render:** **New > Blueprint** from this repo. Set `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`,
+   `SPRING_DATASOURCE_PASSWORD`, `CLERK_ISSUER` (the Frontend API URL) and `METEOR_WEB_ORIGIN` (your Vercel
+   address, no trailing slash), then add the secret file `meteor-manifest-key.pem`. If the service's address isn't
+   `meteor-api.onrender.com`, change it in `meteor-web/vercel.json`. Check `/actuator/health/readiness` answers UP.
+5. **Vercel:** with root directory `meteor-web`, add `CLERK_PUBLISHABLE_KEY` under Environment Variables, then
+   redeploy.
+6. **Check:** sign up on your Vercel address, add a Gemini or Groq key in Settings, verify a host and start a run.
 
-Make the signing key with `openssl genpkey -algorithm ed25519 -out meteor-manifest-key.pem` and the secrets key with
-`openssl rand -base64 32`. Every key goes into the host's settings, never into the repository. Each person then
-saves their own free Gemini or Groq key on Meteor's Settings page.
+Every key goes into the host's settings, never into the repository. No AI key goes on any host: each person adds
+their own on Meteor's Settings page, and it stays in their browser.
 
 ## Building from source
 
@@ -527,7 +531,7 @@ The api needs PostgreSQL. With Docker running:
 
 ```bash
 docker run -d --name meteor-db -e POSTGRES_DB=meteor -e POSTGRES_USER=meteor -e POSTGRES_PASSWORD=meteor -p 5432:5432 postgres:17-alpine
-SPRING_DATASOURCE_PASSWORD=meteor CLERK_ISSUER=https://your-app.clerk.accounts.dev METEOR_SECRETS_KEY="$(openssl rand -base64 32)" ./mvnw -pl meteor-api -am spring-boot:run
+SPRING_DATASOURCE_PASSWORD=meteor CLERK_ISSUER=https://your-app.clerk.accounts.dev ./mvnw -pl meteor-api -am spring-boot:run
 ```
 
 Tests start their own PostgreSQL with Testcontainers, so `./mvnw verify` only needs Docker. The OpenAPI documents are served at `/v3/api-docs/web` and `/v3/api-docs/runner`, and the Swagger UI at `/swagger-ui.html`.
@@ -574,7 +578,7 @@ The demo shop is fast for `/products`, slows down past about eight requests at o
 `compose.yaml` starts the gateway, api, Postgres and Kafka on your machine, with metrics flowing through Kafka.
 
 ```bash
-cp .env.example .env        # add CLERK_ISSUER and METEOR_SECRETS_KEY
+cp .env.example .env        # add CLERK_ISSUER
 docker compose up --build
 ```
 
@@ -592,8 +596,7 @@ Open http://localhost:8000. The Spring Cloud Gateway there sends api paths to th
 ```bash
 kubectl create secret generic meteor-secrets \
   --from-literal=SPRING_DATASOURCE_PASSWORD=... \
-  --from-literal=CLERK_ISSUER=https://your-app.clerk.accounts.dev \
-  --from-literal=METEOR_SECRETS_KEY="$(openssl rand -base64 32)"
+  --from-literal=CLERK_ISSUER=https://your-app.clerk.accounts.dev
 helm install meteor deploy/helm/meteor
 kubectl port-forward svc/meteor-gateway 8000:8000
 ```

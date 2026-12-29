@@ -1,78 +1,107 @@
 # Hosting Meteor for free
 
-This guide puts the api on Render, the database on Neon, sign-in on Clerk and the web app on Vercel, all on free
-plans. Nobody needs a shared AI key: each person saves their own free Gemini or Groq key on Meteor's Settings page.
-Secrets go into each host's settings, never into the repository.
+This guide puts the database on Neon, sign-in on Clerk, the api on Render and the web app on Vercel, all on free
+plans. Do the steps in order: each one gives you a value that a later step needs.
+
+Nobody needs a shared AI key. Each person adds their own free Gemini or Groq key on Meteor's Settings page; it
+stays in their browser, locked with their passphrase, and is sent only with their own AI requests. Secrets go into
+each host's settings, never into the repository.
 
 | Where | What you set |
 | --- | --- |
 | Neon | A Postgres database |
-| Clerk | An application with email and Google sign-in |
-| Render (api) | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `CLERK_ISSUER`, `METEOR_WEB_ORIGIN`, `METEOR_SECRETS_KEY`, and the secret file `meteor-manifest-key.pem` |
+| Clerk | An application with Email and Google sign-in |
+| Render (api) | `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME`, `SPRING_DATASOURCE_PASSWORD`, `CLERK_ISSUER`, `METEOR_WEB_ORIGIN`, and the secret file `meteor-manifest-key.pem` |
 | Vercel (web) | `CLERK_PUBLISHABLE_KEY` |
 
-## 1. Database on Neon
+## 1. Neon: the database
 
-1. Create a project and copy its connection details.
-2. Write the URL in JDBC form: `jdbc:postgresql://<host>/<database>?sslmode=require`. The user and password go in
-   their own settings, not in the URL.
+1. Create a project and open **Connect**. Pick the direct connection (not the pooled one) and copy the host,
+   database name, user and password.
+2. Write the URL in JDBC form, with the user and password left out:
+   `jdbc:postgresql://<host>/<database>?sslmode=require`
 
-Liquibase creates the tables on the api's first start.
+Keep the three values for step 4. Liquibase creates the tables on the api's first start.
 
-## 2. Sign-in on Clerk
+## 2. Clerk: sign-in
 
-1. Create an application in the [Clerk dashboard](https://dashboard.clerk.com). Turn on **Email** and **Google**
-   as sign-in options. A development instance works on any address, including `*.vercel.app`, and uses Clerk's
-   shared Google credentials, so there is nothing to set up at Google.
-2. Under **API keys**, copy the **Publishable key** (`pk_test_...`) for Vercel, and the **Frontend API URL**
-   (such as `https://your-app.clerk.accounts.dev`) for Render. Meteor does not need the secret key.
-3. Optional but recommended: under **Sessions > Customize session token**, add
-   `{"email": "{{user.primary_email_address}}", "name": "{{user.full_name}}"}` so the api can show people by their
-   email address. Without it, Meteor still works and shows the Clerk user id.
+1. In the [Clerk dashboard](https://dashboard.clerk.com), create an application. Under sign-in options, turn on
+   **Email** and **Google**. A development instance works on any address, including `*.vercel.app`, and uses
+   Clerk's shared Google credentials, so there is nothing to set up at Google.
+2. Open **Configure > API keys** and copy two values:
+   - the **Publishable key** (`pk_test_...`), for Vercel in step 5;
+   - the **Frontend API URL** (such as `https://your-app-12.clerk.accounts.dev`), for Render in step 4.
+   Meteor does not use the secret key; leave it where it is.
+3. Recommended: open **Configure > Sessions > Customize session token** and add these claims, so Meteor can show
+   people by their email address. Without them Meteor still works and shows the Clerk user id instead.
+
+   ```json
+   {
+     "email": "{{user.primary_email_address}}",
+     "name": "{{user.full_name}}"
+   }
+   ```
 
 Clerk's production instances need a domain you own. When you move to one, add its Frontend API host (such as
-`clerk.example.com`) to `script-src` and `connect-src` in `meteor-web/vercel.json`, next to `*.clerk.accounts.dev`.
+`clerk.example.com`) to `script-src` and `connect-src` in `meteor-web/vercel.json`, next to `*.clerk.accounts.dev`,
+and use the production keys in steps 4 and 5.
 
-## 3. Keys you make yourself
+## 3. The manifest signing key
 
-The manifest signing key, uploaded to Render as a secret file:
+Runs are signed so a runner only does what the api allowed. Make the key on your own machine:
 
 ```bash
 openssl genpkey -algorithm ed25519 -out meteor-manifest-key.pem
 ```
 
-The key that encrypts people's saved AI keys, pasted into Render as `METEOR_SECRETS_KEY`:
+Keep this file private. It goes to Render as a secret file in step 4.
 
-```bash
-openssl rand -base64 32
-```
+## 4. Render: the api
 
-Keep both private and keep `METEOR_SECRETS_KEY` stable. If it changes, saved AI keys can no longer be read and
-people save them again.
+1. Choose **New > Blueprint** and pick your copy of this repository. Render reads `render.yaml` and creates the
+   `meteor-api` web service on the free plan.
+2. Fill in the values it asks for:
 
-## 4. Api on Render
+   | Variable | Value |
+   | --- | --- |
+   | `SPRING_DATASOURCE_URL` | The JDBC URL from step 1 |
+   | `SPRING_DATASOURCE_USERNAME` | The Neon user |
+   | `SPRING_DATASOURCE_PASSWORD` | The Neon password |
+   | `CLERK_ISSUER` | The Clerk Frontend API URL from step 2 |
+   | `METEOR_WEB_ORIGIN` | Your Vercel address, such as `https://meteorjs.vercel.app`, with no trailing slash |
 
-1. New > Blueprint, and pick your copy of this repository. Render reads `render.yaml`.
-2. Fill in the values it asks for: the Neon URL, user and password, `CLERK_ISSUER` (the Frontend API URL from
-   step 2), your Vercel address as `METEOR_WEB_ORIGIN` (such as `https://meteorjs.vercel.app`, with no trailing
-   slash) and `METEOR_SECRETS_KEY` from step 3.
-3. Under the service's Environment, add a secret file named `meteor-manifest-key.pem` with the key from step 3.
+3. Open the service's **Environment > Secret Files**, add a file named `meteor-manifest-key.pem` and paste the
+   contents of the file from step 3. Save, and let Render deploy.
+4. Note the service's address at the top of its page. If it isn't `https://meteor-api.onrender.com` (Render adds
+   a suffix when the name is taken), change every `meteor-api.onrender.com` in `meteor-web/vercel.json` to your
+   address and push that change.
+5. Open `<your Render address>/actuator/health/readiness`. It should answer `{"status":"UP"}`. The first start
+   takes a few minutes while the image builds.
 
 The free plan sleeps after 15 minutes without traffic; the first request after that waits about a minute.
 
-## 5. Web app on Vercel
+## 5. Vercel: the web app
 
-1. Import the repository and set the root directory to `meteor-web`. `vercel.json` sets the build.
-2. Under Settings > Environment Variables, add `CLERK_PUBLISHABLE_KEY` with the publishable key from step 2, then
-   redeploy. The build writes it into `config.json`; it is public by design.
-3. If your Render service isn't called `meteor-api`, change the `meteor-api.onrender.com` addresses in
-   `meteor-web/vercel.json` to yours.
+1. If the project isn't there yet, import the repository and set the root directory to `meteor-web`.
+   `vercel.json` sets the build.
+2. Open **Settings > Environment Variables** and add `CLERK_PUBLISHABLE_KEY` with the publishable key from step 2,
+   for the Production environment. It is public by design; the build writes it into `config.json`.
+3. Open **Deployments**, pick the latest one and choose **Redeploy**, so the build picks up the new variable and any
+   change to `vercel.json` from step 4.
 
-Vercel forwards `/api` and `/.well-known` to the api, so the browser only ever talks to one address.
+Vercel forwards `/api` and `/.well-known` to the api, so the browser only ever talks to one address. Sign-in works
+on the production address; preview addresses have other origins, which the api refuses unless you list them in
+`CLERK_AUTHORIZED_PARTIES` on Render (comma-separated, next to the production address).
 
 ## 6. Check it
 
-Open the Vercel address, sign in with your email or Google, and open **Settings** to save a Gemini key from
-[Google AI Studio](https://aistudio.google.com/apikey) or a Groq key from the [Groq console](https://console.groq.com/keys).
-Then verify a host you own, pair a runner and start a small run. The demo shop
-(`docker compose --profile demo up`) is a safe first target on your own machine.
+1. Open your Vercel address, choose **Get started**, and sign up with your email or Google. You should land on the
+   dashboard with your name in the sidebar.
+2. Open **Settings**, choose a passphrase, add a Gemini key from [Google AI Studio](https://aistudio.google.com/apikey)
+   or a Groq key from the [Groq console](https://console.groq.com/keys), and press **Test key**.
+3. On **Hosts**, verify a host you own; on the dashboard, pair a runner and start it with the Docker command shown;
+   then start a small run from a plan. The demo shop (`docker compose --profile demo up`) is a safe first target on
+   your own machine.
+
+If sign-in loads but every page says the session ended, check that `CLERK_ISSUER` is the Frontend API URL of the
+same Clerk instance as the publishable key, and that `METEOR_WEB_ORIGIN` matches the address in the browser exactly.

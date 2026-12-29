@@ -26,10 +26,12 @@ shape load. The model explains it in plain words, with the safety findings along
 
 ## Providers, keys and limits
 
-The server holds no AI key. Each person saves their own free Gemini or Groq key on the Settings page, and their
-requests use it, so they spend their own provider quota. Gemini is tried first and Groq takes over when Gemini has
-no key or fails. With no key, the AI buttons point to Settings and reports use Meteor's written template. How keys
-are stored is in [security.md](security.md#ai-keys).
+The server holds no AI key. Each person adds their own free Gemini or Groq key on the Settings page; it stays in
+their browser, locked with their passphrase, and the web app sends it with their AI requests only. They spend their
+own provider quota. Gemini is tried first and Groq takes over when Gemini has
+no key or fails. With no key, the AI buttons point to Settings and reports use Meteor's written template; a plain
+report is written again with AI once the person brings a key. How keys are handled is in
+[security.md](security.md#ai-keys).
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
