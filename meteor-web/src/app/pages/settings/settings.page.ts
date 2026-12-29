@@ -130,7 +130,7 @@ export class SettingsPage {
           ? { provider: p.name, text: `${p.title} answered. The key works.`, tone: 'good' }
           : {
               provider: p.name,
-              text: `${p.title} didn’t accept the key: ${r.reason}.`,
+              text: r.reason ?? 'The key could not be checked.',
               tone: 'bad',
             },
       );
