@@ -15,6 +15,8 @@ Meteor tells developers whether their app or API will hold up when many people u
 
 ![Meteor's landing page](docs/assets/landing.jpg)
 
+![A run in Meteor, with sample data](docs/assets/run.jpg)
+
 > Status: early development. The roadmap below shows what is built and what comes next.
 
 ## Contents
