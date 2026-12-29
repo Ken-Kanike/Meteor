@@ -15,6 +15,10 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 
 /**
  * Drafts a Meteor plan from an OpenAPI spec.
@@ -42,6 +46,8 @@ public class PlanDraftService {
             - Think times between 500 and 3000 ms unless the goal says otherwise.
             - Add sensible pass rules, such as P95_MS 800 and ERROR_RATE_PERCENT 1.
             Do not add a "load" field; it is set separately.""";
+
+    private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final AiGateway ai;
     private final AiAllowance allowance;
@@ -77,14 +83,15 @@ public class PlanDraftService {
             allowance.take(userId);
             AiGateway.AiAnswer answer = ai.ask(userId, SYSTEM, prompt, true);
             try {
-                MeteorPlan plan = withLoad(PlanJson.read(stripFences(answer.text())), load);
+                MeteorPlan plan = PlanJson.read(complete(stripFences(answer.text()), load));
                 checkUrls(plan, baseUrl);
                 return new Draft(PlanJson.write(plan), notes(outline, plan), answer.provider(), answer.model());
             } catch (PlanValidationException | IllegalArgumentException e) {
                 feedback = cut(e.getMessage(), 300);
             }
         }
-        throw new IllegalArgumentException("the AI could not write a valid plan for this spec; try a shorter goal");
+        throw new IllegalArgumentException("the AI's plan broke a rule twice, so it was thrown away: " + feedback
+                + ". Try again, or reword the goal");
     }
 
     private static String baseUrl(DraftRequest request, OpenApiOutline outline) {
@@ -109,8 +116,30 @@ public class PlanDraftService {
         return new LoadProfile(users, ramp, hold);
     }
 
-    private static MeteorPlan withLoad(MeteorPlan plan, LoadProfile load) {
-        return new MeteorPlan(plan.name(), plan.scenarios(), load, plan.criteria());
+    /**
+     * Adds what the model was told to leave out, the load, before the plan is checked, and turns a request body
+     * written as a JSON object into the text the plan format wants. A load the model wrote anyway is replaced.
+     */
+    private static String complete(String json, LoadProfile load) {
+        JsonNode tree;
+        try {
+            tree = JSON.readTree(json);
+        } catch (JacksonException e) {
+            throw new PlanValidationException("plan JSON is not valid: " + e.getOriginalMessage());
+        }
+        if (!(tree instanceof ObjectNode plan)) {
+            throw new PlanValidationException("the plan must be one JSON object");
+        }
+        plan.putObject("load").put("users", load.users()).put("rampUpSeconds", load.rampUpSeconds())
+                .put("holdSeconds", load.holdSeconds());
+        for (JsonNode scenario : plan.path("scenarios")) {
+            for (JsonNode node : scenario.path("steps")) {
+                if (node instanceof ObjectNode step && step.path("body").isContainer()) {
+                    step.put("body", step.get("body").toString());
+                }
+            }
+        }
+        return plan.toString();
     }
 
     private static void checkUrls(MeteorPlan plan, String baseUrl) {

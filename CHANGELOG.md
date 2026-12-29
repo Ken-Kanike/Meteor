@@ -26,6 +26,7 @@ and versions follow [Semantic Versioning](https://semver.org/).
 - A summary or report that AI didn't write says so.
 - A missing host proof no longer looks like a success.
 - Problems with a plan show beside the button that was pressed, and limits a run would break show before saving.
+- AI drafts that leave the load out, as the prompt asks, are accepted, and a rejected draft says which rule it broke.
 - Lists say they are loading instead of claiming to be empty while the server answers.
 - The still picture behind the landing page lines up with the 3D scene that replaces it.
 - The "waking the server" notice stays away when the server is only slow.

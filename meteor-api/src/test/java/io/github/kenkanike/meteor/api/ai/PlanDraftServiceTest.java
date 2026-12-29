@@ -55,6 +55,25 @@ class PlanDraftServiceTest {
     }
 
     @Test
+    void acceptsAnAnswerThatFollowsThePromptAndLeavesTheLoadOut() {
+        fake.reply("gemini", """
+                {"name": "Cart", "scenarios": [{"name": "buy", "weight": 100, "steps": [
+                  {"name": "Add", "method": "POST", "url": "https://shop.example.com/api/products",
+                   "headers": {"Content-Type": "application/json"}, "body": {"id": 42}, "thinkTimeMs": 500}]}],
+                 "criteria": [{"metric": "P95_MS", "max": 800}]}
+                """);
+
+        PlanDraftService.Draft draft = drafts.draft(USER,
+                new PlanDraftService.DraftRequest(SPEC, null, "Add to cart", 5, 10, 20));
+
+        MeteorPlan plan = PlanJson.read(draft.plan());
+        assertThat(plan.load().users()).isEqualTo(5);
+        assertThat(plan.load().holdSeconds()).isEqualTo(20);
+        assertThat(plan.scenarios().get(0).steps().get(0).body()).isEqualTo("{\"id\":42}");
+        assertThat(fake.prompts).hasSize(1);
+    }
+
+    @Test
     void draftsAPlanAndSetsTheLoadFromTheRequestNotTheModel() {
         fake.reply("gemini", "```json\n" + GOOD + "\n```");
 
@@ -95,7 +114,7 @@ class PlanDraftServiceTest {
         fake.reply("gemini", "{}");
 
         assertThatThrownBy(() -> drafts.draft(USER, new PlanDraftService.DraftRequest(SPEC, null, null, 10, 0, 60)))
-                .hasMessageContaining("could not write a valid plan");
+                .hasMessageContaining("broke a rule twice").hasMessageContaining("name must not be blank");
     }
 
     @Test
