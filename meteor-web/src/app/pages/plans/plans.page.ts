@@ -57,6 +57,8 @@ export class PlansPage {
 
   protected readonly vault = inject(KeyVault);
   protected readonly plans = signal<PlanSummary[]>([]);
+  /** True once the list has arrived, so an unfinished or failed load never reads as an empty list. */
+  protected readonly loaded = signal(false);
   protected readonly ai = signal<AiStatus | null>(null);
   protected readonly draft = signal<Draft | null>(null);
   protected readonly error = signal<string | null>(null);
@@ -92,9 +94,13 @@ export class PlansPage {
   }
 
   refresh(): void {
-    this.api
-      .plans()
-      .subscribe({ next: (p) => this.plans.set(p), error: (e) => this.error.set(problemText(e)) });
+    this.api.plans().subscribe({
+      next: (p) => {
+        this.plans.set(p);
+        this.loaded.set(true);
+      },
+      error: (e) => this.error.set(problemText(e)),
+    });
   }
 
   async readSpec(event: Event): Promise<void> {

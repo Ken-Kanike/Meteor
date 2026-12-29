@@ -56,7 +56,9 @@
   <section class="panel">
     <div class="panel-head"><div><h2>Your hosts</h2></div></div>
     <div class="panel-body flush">
-      @if (targets().length === 0) {
+      @if (!loaded()) {
+        <p class="empty" role="status">{{ error() ? 'Your hosts didn’t load. Reload the page to try again.' : 'Loading your hosts…' }}</p>
+      } @else if (targets().length === 0) {
         <div class="empty">
           <span class="empty-icon"><app-icon name="hosts" [size]="22" /></span>
           <strong>No hosts yet</strong>

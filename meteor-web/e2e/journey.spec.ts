@@ -149,3 +149,18 @@ test('the landing page demo answers to the keyboard', async ({ page }) => {
   await users.press('Home');
   await expect(page.getByText('Plenty of room.')).toBeVisible();
 });
+
+test('a slow list says it is loading, not that it is empty', async ({ page }) => {
+  await new FakeApi().seed().install(page);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route('**/api/v1/plans', async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await page.goto('/plans');
+  await expect(page.getByText('Loading your plans…')).toBeVisible();
+  await expect(page.getByText('No plans yet')).toHaveCount(0);
+  release();
+  await expect(page.locator('.plan-list li').first()).toBeVisible();
+});

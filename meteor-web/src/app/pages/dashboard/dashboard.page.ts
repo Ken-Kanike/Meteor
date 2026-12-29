@@ -30,7 +30,8 @@ export class DashboardPage {
   protected readonly runners = signal<Runner[]>([]);
   protected readonly paired = signal<PairedRunner | null>(null);
   protected readonly error = signal<string | null>(null);
-  protected readonly loading = signal(true);
+  /** True once the list has arrived, so an unfinished or failed load never reads as an empty list. */
+  protected readonly loaded = signal(false);
   protected runnerName = 'My laptop';
 
   protected readonly verified = computed(() => this.targets().filter((t) => t.status === 'VERIFIED').length);
@@ -60,12 +61,9 @@ export class DashboardPage {
         this.plans.set(all.plans);
         this.runs.set(all.runs);
         this.runners.set(all.runners);
-        this.loading.set(false);
+        this.loaded.set(true);
       },
-      error: (e) => {
-        this.error.set(problemText(e));
-        this.loading.set(false);
-      },
+      error: (e) => this.error.set(problemText(e)),
     });
   }
 

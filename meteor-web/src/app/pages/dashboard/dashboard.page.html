@@ -16,16 +16,16 @@
 
   <div class="stats">
     <div class="stat"><span class="stat-icon"><app-icon name="hosts" /></span>
-      <div><div class="stat-value">{{ loading() ? '–' : verified() }}</div><div class="stat-label">Verified hosts</div></div></div>
+      <div><div class="stat-value">{{ !loaded() ? '–' : verified() }}</div><div class="stat-label">Verified hosts</div></div></div>
     <div class="stat"><span class="stat-icon"><app-icon name="plans" /></span>
-      <div><div class="stat-value">{{ loading() ? '–' : plans().length }}</div><div class="stat-label">Plans</div></div></div>
+      <div><div class="stat-value">{{ !loaded() ? '–' : plans().length }}</div><div class="stat-label">Plans</div></div></div>
     <div class="stat"><span class="stat-icon"><app-icon name="terminal" /></span>
-      <div><div class="stat-value">{{ loading() ? '–' : activeRunners().length }}</div><div class="stat-label">Runners</div></div></div>
+      <div><div class="stat-value">{{ !loaded() ? '–' : activeRunners().length }}</div><div class="stat-label">Runners</div></div></div>
     <div class="stat"><span class="stat-icon"><app-icon name="rocket" /></span>
-      <div><div class="stat-value">{{ loading() ? '–' : runs().length }}</div><div class="stat-label">Runs</div></div></div>
+      <div><div class="stat-value">{{ !loaded() ? '–' : runs().length }}</div><div class="stat-label">Runs</div></div></div>
   </div>
 
-  @if (!loading() && runs().length === 0) {
+  @if (loaded() && runs().length === 0) {
     <section class="panel">
       <div class="panel-head"><div><h2>Getting started</h2><p>Four steps to your first load test.</p></div>
         <span class="muted small">{{ doneCount() }} of 4 done</span></div>
@@ -51,7 +51,9 @@
     <section class="panel">
       <div class="panel-head"><div><h2>Recent runs</h2></div><a routerLink="/runs" class="small">View all</a></div>
       <div class="panel-body flush">
-        @if (runs().length === 0) {
+        @if (!loaded()) {
+          <p class="empty" role="status">{{ error() ? 'Your runs didn’t load. Reload the page to try again.' : 'Loading your runs…' }}</p>
+        } @else if (runs().length === 0) {
           <div class="empty">
             <span class="empty-icon"><app-icon name="runs" [size]="22" /></span>
             <strong>No runs yet</strong>

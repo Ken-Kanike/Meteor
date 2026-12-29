@@ -26,7 +26,9 @@ import { Icon } from '../../shared/icon';
       }
       <section class="panel">
         <div class="panel-body flush">
-          @if (runs().length === 0) {
+          @if (!loaded()) {
+            <p class="empty" role="status">{{ error() ? 'Your runs didn’t load. Reload the page to try again.' : 'Loading your runs…' }}</p>
+          } @else if (runs().length === 0) {
             <div class="empty">
               <span class="empty-icon"><app-icon name="runs" [size]="22" /></span>
               <strong>No runs yet</strong>
@@ -58,6 +60,8 @@ import { Icon } from '../../shared/icon';
 export class RunsPage {
   private readonly api = inject(ApiService);
   protected readonly runs = signal<Run[]>([]);
+  /** True once the list has arrived, so an unfinished or failed load never reads as an empty list. */
+  protected readonly loaded = signal(false);
   protected readonly plans = signal<PlanSummary[]>([]);
   protected readonly error = signal<string | null>(null);
 
@@ -66,6 +70,7 @@ export class RunsPage {
       next: ({ runs, plans }) => {
         this.runs.set(runs);
         this.plans.set(plans);
+        this.loaded.set(true);
       },
       error: (e) => this.error.set(problemText(e)),
     });

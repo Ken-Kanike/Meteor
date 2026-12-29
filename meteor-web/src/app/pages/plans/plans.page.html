@@ -98,9 +98,11 @@
     </section>
 
     <section class="panel saved">
-      <div class="panel-head"><div><h2>Saved plans</h2></div><span class="muted small">{{ plans().length }}</span></div>
+      <div class="panel-head"><div><h2>Saved plans</h2></div><span class="muted small">{{ loaded() ? plans().length : '' }}</span></div>
       <div class="panel-body flush">
-        @if (plans().length === 0) {
+        @if (!loaded()) {
+          <p class="empty" role="status">{{ error() ? 'Your plans didn’t load. Reload the page to try again.' : 'Loading your plans…' }}</p>
+        } @else if (plans().length === 0) {
           <div class="empty">
             <span class="empty-icon"><app-icon name="plans" [size]="22" /></span>
             <strong>No plans yet</strong>

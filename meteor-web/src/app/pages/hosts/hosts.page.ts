@@ -30,6 +30,8 @@ export class HostsPage {
   private readonly api = inject(ApiService);
 
   protected readonly targets = signal<Target[]>([]);
+  /** True once the list has arrived, so an unfinished or failed load never reads as an empty list. */
+  protected readonly loaded = signal(false);
   protected readonly challenge = signal<Challenge | null>(null);
   protected readonly error = signal<string | null>(null);
   protected readonly message = signal<{ text: string; found: boolean } | null>(null);
@@ -43,7 +45,10 @@ export class HostsPage {
 
   refresh(): void {
     this.api.targets().subscribe({
-      next: (targets) => this.targets.set(targets),
+      next: (targets) => {
+        this.targets.set(targets);
+        this.loaded.set(true);
+      },
       error: (e) => this.error.set(problemText(e)),
     });
   }
