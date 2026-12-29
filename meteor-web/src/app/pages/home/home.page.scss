@@ -3,9 +3,6 @@
 }
 
 h2 {
-  font-size: clamp(1.6rem, 3vw, 2.4rem);
-  font-weight: 600;
-  line-height: 1.18;
   text-wrap: balance;
 }
 
@@ -180,190 +177,253 @@ h1 {
   }
 }
 
-/* Everything after the first screen sits on solid ground, so the scene behind it can rest. */
+/* Everything after the first screen sits on solid black, so the scene behind it can rest. */
 .after {
   position: relative;
-  background: linear-gradient(180deg, transparent, #04071a 7rem, #04071a 70%, #0a0b24);
-  padding: 9rem var(--gutter) 0;
+  background: linear-gradient(180deg, transparent, #000 9rem);
+  padding: 12rem var(--gutter) 0;
+
+  > section {
+    max-width: 80rem;
+    margin: 0 auto;
+  }
+
+  > section + section {
+    margin-top: clamp(7rem, 14vw, 12rem);
+  }
+
+  h2 {
+    max-width: 24ch;
+    font-size: clamp(1.9rem, 4.4vw, 3.5rem);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  p,
+  dd {
+    color: #a3a3a3;
+  }
 }
 
 section[id] {
-  scroll-margin-top: 5rem;
+  scroll-margin-top: 4rem;
 }
 
-.how {
-  max-width: 78rem;
-  margin: 0 auto;
+.demo h2 {
+  margin-bottom: clamp(2.5rem, 6vw, 5rem);
+}
 
+.steps {
   ol {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 2.25rem;
     list-style: none;
-    margin: 3.25rem 0 0;
+    margin: clamp(2.5rem, 5vw, 4rem) 0 0;
     padding: 0;
-
-    /* The flight path that joins the steps. */
-    &::before {
-      content: '';
-      position: absolute;
-      top: 2.05rem;
-      left: 2rem;
-      right: 14%;
-      border-top: 1px dashed rgb(150 165 255 / 0.4);
-    }
   }
 
-  .orb {
-    position: relative;
-    background: radial-gradient(circle at 65% 25%, #41338c, #0b1030 62%);
+  ol > li {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: clamp(1.5rem, 6vw, 6rem);
+    align-items: center;
+    padding: clamp(2.25rem, 5vw, 4rem) 0;
+    border-top: 1px solid #262626;
   }
 
   h3 {
-    margin: 1.35rem 0 0.5rem;
-    font-size: 1.1rem;
-    font-weight: 600;
+    font-size: clamp(1.3rem, 2.3vw, 1.75rem);
+    font-weight: 500;
   }
 
-  p {
-    margin: 0;
-    color: var(--muted);
+  h3 + p {
+    max-width: 34rem;
+    margin: 0.8rem 0 0;
+    font-size: 1.06rem;
+    line-height: 1.65;
   }
 }
 
-.result {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  align-items: center;
-  gap: clamp(2rem, 5vw, 5rem);
-  max-width: 78rem;
-  margin: 9rem auto 0;
+.record {
+  margin: 0;
+  font-size: 0.96rem;
 
-  p {
-    color: var(--muted);
-    max-width: 32rem;
+  div {
+    display: grid;
+    grid-template-columns: 5rem 1fr;
+    padding: 0.8rem 0;
+    border-bottom: 1px solid #262626;
   }
 
-  figure {
+  dt {
+    color: #8f8f8f;
+  }
+
+  dd {
     margin: 0;
-    padding: 1.4rem 1.5rem 1rem;
-    border: 1px solid rgb(150 170 255 / 0.18);
-    border-radius: 16px;
-    background: #080d24;
+    color: #f5f5f5 !important;
+    font-family: var(--mono);
+    overflow-wrap: anywhere;
+  }
+
+  .ok {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 1.1rem 0 0;
+    color: #4fd18b;
+  }
+}
+
+.brief {
+  blockquote {
+    margin: 0 0 1.5rem;
+    font: 500 clamp(1.15rem, 2vw, 1.45rem) / 1.4 var(--display);
+    color: #f5f5f5;
+
+    &::before {
+      content: '“';
+    }
+
+    &::after {
+      content: '”';
+    }
+  }
+
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li {
+    display: flex;
+    gap: 0.9rem;
+    padding: 0.7rem 0;
+    border-top: 1px solid #262626;
+    color: #d4d4d4;
+    font: 0.95rem/1.5 var(--mono);
+  }
+
+  span {
+    width: 2.8rem;
+    color: #8f8f8f;
+  }
+
+  b {
+    margin-left: auto;
+    color: #f5f5f5;
+    font-weight: 500;
+  }
+}
+
+.steps pre {
+  padding: 1.5rem 1.6rem;
+  border-color: #262626;
+  background: #0b0b0b;
+  color: #f5f5f5;
+  font-size: 0.93rem;
+  line-height: 1.8;
+
+  i {
+    color: #8f8f8f;
+    font-style: normal;
+  }
+}
+
+.finding {
+  padding-left: 1.6rem;
+  border-left: 2px solid #f5b84b;
+
+  p {
+    margin: 0;
+    font-size: 1.1rem;
+    line-height: 1.6;
+  }
+
+  strong {
+    color: #f5f5f5;
+    font-weight: 600;
+  }
+
+  .next {
+    margin-top: 1rem;
+    color: #f5f5f5;
+  }
+}
+
+.product figure {
+  margin: clamp(2.5rem, 5vw, 4rem) 0 0;
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 1px solid #2e2e2e;
+    border-radius: 14px;
   }
 
   figcaption {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 1.1rem;
-
-    span {
-      color: var(--muted);
-      font-size: 0.88rem;
-    }
-  }
-
-  svg {
-    display: block;
-    width: 100%;
-  }
-
-  text {
-    fill: #929cc4;
-    font-size: 12px;
-    text-anchor: end;
-  }
-
-  .start {
-    text-anchor: start;
-  }
-
-  .mid {
-    text-anchor: middle;
-  }
-
-  .note {
-    fill: #e4d8ff;
-    font-weight: 600;
-  }
-
-  .grid path {
-    stroke: rgb(150 170 255 / 0.13);
-  }
-
-  .line {
-    fill: none;
-    stroke: url(#run-line);
-    stroke-width: 2.5;
-    stroke-dasharray: 1;
-  }
-
-  .mark {
-    stroke: rgb(200 180 255 / 0.55);
-    stroke-dasharray: 3 4;
-  }
-
-  .dot {
-    fill: #fff;
-    stroke: #9a7bff;
-    stroke-width: 3;
-  }
-}
-
-/* The line draws itself as the chart scrolls in, where the browser can tie motion to scrolling. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .result .line {
-      animation: draw linear both;
-      animation-timeline: view();
-      animation-range: entry 40% cover 45%;
-    }
-  }
-}
-
-@keyframes draw {
-  from {
-    stroke-dashoffset: 1;
+    margin-top: 1rem;
+    color: #8f8f8f;
+    font-size: 0.92rem;
   }
 }
 
 .trust {
-  max-width: 78rem;
-  margin: 9rem auto 0;
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: clamp(2rem, 6vw, 6rem);
+  align-items: start;
+
+  h2 {
+    font-size: clamp(1.7rem, 3.2vw, 2.6rem);
+    line-height: 1.16;
+  }
 
   dl {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 2.5rem;
-    margin: 2.5rem 0 0;
+    margin: 0;
   }
 
   div {
-    padding-top: 1.25rem;
-    border-top: 1px solid rgb(150 170 255 / 0.28);
+    padding: 1.6rem 0;
+    border-top: 1px solid #262626;
+
+    &:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
   }
 
   dt {
-    font: 600 1.05rem/1.4 var(--display);
+    color: #f5f5f5;
+    font: 500 1.2rem/1.4 var(--display);
   }
 
   dd {
-    margin: 0.5rem 0 0;
-    color: var(--muted);
+    margin: 0.45rem 0 0;
+    font-size: 1.03rem;
   }
 }
 
-.closing {
+/* Sunrise over the planet: the page ends where it began. */
+.after > .closing {
   display: grid;
   justify-items: center;
-  gap: 1.6rem;
-  margin-top: 9rem;
-  padding-bottom: 7rem;
+  align-content: start;
+  max-width: none;
+  margin: clamp(5rem, 10vw, 8rem) calc(var(--gutter) * -1) 0;
+  padding: 7rem var(--gutter) clamp(17rem, 30vw, 30rem);
+  background: url('/space/horizon.webp') center bottom / max(100%, 68rem) auto no-repeat;
   text-align: center;
 
-  > app-icon {
-    color: #b7a6ff;
+  .actions {
+    justify-content: center;
+    margin-top: 2.25rem;
+  }
+
+  .ghost {
+    border-color: #6b6b6b;
+    background: rgb(0 0 0 / 0.55);
   }
 }
 
@@ -378,13 +438,6 @@ section[id] {
     height: 3.2rem;
   }
 
-  .how ol {
-    grid-template-columns: repeat(2, 1fr);
-
-    &::before {
-      display: none;
-    }
-  }
 }
 
 @media (max-width: 820px) {
@@ -411,8 +464,8 @@ section[id] {
     row-gap: 1.25rem;
     margin-top: 18rem;
 
-    div:nth-child(3) {
-      border-left: 0;
+    div:nth-child(odd) {
+      border-left: 0 !important;
     }
 
     dd {
@@ -421,41 +474,16 @@ section[id] {
   }
 
   .after {
-    padding-top: 6rem;
+    padding-top: 8rem;
   }
 
-  .result,
-  .trust dl {
-    grid-template-columns: 1fr;
-  }
-
-  .result,
-  .trust,
-  .closing {
-    margin-top: 6rem;
+  .steps ol > li,
+  .trust {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 520px) {
-  .how ol {
-    grid-template-columns: 1fr;
-    gap: 1.75rem;
-  }
-
-  .how li {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: 1rem;
-
-    .orb {
-      grid-row: span 2;
-    }
-
-    h3 {
-      margin-top: 0.2rem;
-    }
-  }
-
   .limits div {
     padding: 0 0.8rem;
   }

@@ -37,58 +37,82 @@
 </section>
 
 <div class="after">
-  <section class="how" id="how">
+  <section class="demo" id="how">
+    <h2>Every API has a number of users where it stops coping. Find yours.</h2>
+    <app-knee />
+  </section>
+
+  <section class="steps">
     <h2>From API file to answer in four steps</h2>
     <ol>
-      @for (step of steps; track step.title) {
-        <li>
-          <span class="orb"><app-icon [name]="step.icon" [size]="24" /></span>
-          <h3>{{ step.title }}</h3>
-          <p>{{ step.text }}</p>
-        </li>
-      }
+      <li>
+        <div><h3>Prove the site is yours</h3>
+          <p>Add one DNS record or a small file. Until it checks out, Meteor won’t send a single request there.</p></div>
+        <dl class="record">
+          <div><dt>Type</dt><dd>TXT</dd></div>
+          <div><dt>Name</dt><dd>_meteor-challenge.api.example.com</dd></div>
+          <div><dt>Value</dt><dd>meteor-verify=k3Vt9QmB2x…</dd></div>
+          <p class="ok"><app-icon name="check" [size]="16" /> api.example.com is verified for 30 days</p>
+        </dl>
+      </li>
+      <li>
+        <div><h3>Say what to test</h3>
+          <p>Give Meteor your OpenAPI file and a goal in plain words. AI drafts the plan and you approve it. Already
+            use JMeter? Bring your <code>.jmx</code> file instead.</p></div>
+        <div class="brief">
+          <blockquote>Shoppers browsing products and adding to cart during a sale</blockquote>
+          <ul>
+            <li><span>GET</span> /products <b>60%</b></li>
+            <li><span>GET</span> /products/42 <b>30%</b></li>
+            <li><span>POST</span> /cart <b>10%</b></li>
+          </ul>
+        </div>
+      </li>
+      <li>
+        <div><h3>Launch from your own machine</h3>
+          <p>One Docker command starts the runner. The traffic comes from you, which is why Meteor can stay free.</p></div>
+        <pre tabindex="0"><code><i>$</i> docker run --rm \
+    -e METEOR_RUNNER_TOKEN=… \
+    ghcr.io/ken-kanike/meteor-runner \
+    connect --api=https://meteorjs.vercel.app</code></pre>
+      </li>
+      <li>
+        <div><h3>Read what happened</h3>
+          <p>Watch it live, then get a report that names the slow requests and suggests a fix. The runner measures
+            every number. AI only explains them.</p></div>
+        <div class="finding">
+          <p><strong>The product list is the bottleneck.</strong> It slowed from 120 ms to 1.9 s once 300 users were
+            active, while every other request stayed under 200 ms.</p>
+          <p class="next">Try next: cache the list for a few seconds, then run again at 300 users.</p>
+        </div>
+      </li>
     </ol>
   </section>
 
-  <section class="result" id="results">
-    <div>
-      <h2>See the second it starts to struggle</h2>
-      <p>
-        Response times, requests and errors stream in while the test runs. Afterwards the report points to the
-        requests that slowed down and suggests what to try next.
-      </p>
-      <p>Every number in it is measured by the runner. AI only explains them.</p>
-    </div>
+  <section class="product" id="results">
+    <h2>Watch it happen, second by second</h2>
     <figure>
-      <figcaption><strong>Checkout during a sale</strong><span>Example run</span></figcaption>
-      <svg viewBox="0 0 560 230" role="img" aria-label="Example chart: response time stays near 100 milliseconds, then climbs to 640 as users pass 300">
-        <defs>
-          <linearGradient id="run-line" x1="0" x2="1"><stop offset="0" stop-color="#6fb0ff" /><stop offset="1" stop-color="#b07bff" /></linearGradient>
-          <linearGradient id="run-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8b7dff" stop-opacity=".34" /><stop offset="1" stop-color="#8b7dff" stop-opacity="0" /></linearGradient>
-        </defs>
-        <g class="grid"><path d="M44 30H550M44 83H550M44 136H550M44 189H550" /></g>
-        <g class="axis"><text x="36" y="34">600</text><text x="36" y="87">400</text><text x="36" y="140">200</text><text x="36" y="193">0 ms</text>
-          <text x="44" y="216" class="start">0 users</text><text x="356" y="216" class="mid">300</text><text x="550" y="216">500</text></g>
-        <path d="M44 166C110 165 150 163 210 160S310 152 350 138S420 84 460 58S520 26 550 20V189H44Z" fill="url(#run-fill)" />
-        <path class="line" pathLength="1" d="M44 166C110 165 150 163 210 160S310 152 350 138S420 84 460 58S520 26 550 20" />
-        <path class="mark" d="M356 34V189" /><circle cx="356" cy="135" r="5" class="dot" />
-        <text x="346" y="48" class="note">Slows down past 300 users</text>
-      </svg>
+      <img src="shots/run.webp" width="1600" height="1180" loading="lazy" decoding="async"
+        alt="A run in Meteor: users, response time and errors at the top, with charts of response times and requests per second below" />
+      <figcaption>A run in Meteor, with sample data</figcaption>
     </figure>
   </section>
 
   <section class="trust" id="safety">
-    <h2>Built so it can’t be turned on someone else</h2>
+    <h2>A load test is an attack if it’s pointed at someone else. So we made that hard.</h2>
     <dl>
-      <div><dt>Only sites you own</dt><dd>Each host is proved before the first request, and the proof runs out after 30 days.</dd></div>
-      <div><dt>Your AI key stays with you</dt><dd>It’s locked with your passphrase in this browser. The server uses it for one request and never saves it.</dd></div>
-      <div><dt>Signed instructions</dt><dd>Your runner checks a signature on every job, so it only runs tests that came from Meteor.</dd></div>
+      <div><dt>Only sites you’ve proved are yours</dt><dd>Each host is checked by itself, and the proof runs out after 30 days.</dd></div>
+      <div><dt>Every job is signed</dt><dd>Your runner checks the signature and ignores anything that didn’t come from Meteor.</dd></div>
+      <div><dt>It stops itself</dt><dd>If half the requests fail for 30 seconds, the run ends.</dd></div>
+      <div><dt>Your AI key stays in your browser</dt><dd>It’s locked with your passphrase. The server uses it for one request and never saves it.</dd></div>
     </dl>
   </section>
 
   <section class="closing">
-    <app-icon name="orbit" [size]="34" />
-    <h2>Find the limit before your users do</h2>
-    <a class="cta big" [routerLink]="auth.signedIn() ? '/dashboard' : '/sign-up'">{{ auth.signedIn() ? 'Open dashboard' : 'Create your account' }} <app-icon name="arrowRight" /></a>
+    <h2>Know your limit before launch day</h2>
+    <div class="actions">
+      <a class="cta big white" [routerLink]="auth.signedIn() ? '/dashboard' : '/sign-up'">{{ auth.signedIn() ? 'Open dashboard' : 'Create a free account' }}</a>
+      <a class="cta big ghost" href="https://github.com/Ken-Kanike/Meteor" target="_blank" rel="noopener">Read the code</a>
+    </div>
   </section>
 </div>
