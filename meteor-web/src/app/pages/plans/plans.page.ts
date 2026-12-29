@@ -3,13 +3,13 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTabsModule } from '@angular/material/tabs';
 import { ApiService } from '../../core/api.service';
 import { problemText } from '../../core/errors';
 import { AiStatus, Draft, PlanSummary } from '../../core/models';
+import { Icon } from '../../shared/icon';
 
 const STARTER = `{
   "name": "My first test",
@@ -31,7 +31,7 @@ const STARTER = `{
 
 @Component({
   selector: 'app-plans',
-  imports: [DatePipe, FormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatTabsModule],
+  imports: [DatePipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatTabsModule, Icon],
   templateUrl: './plans.page.html',
   styleUrl: './plans.page.scss',
 })

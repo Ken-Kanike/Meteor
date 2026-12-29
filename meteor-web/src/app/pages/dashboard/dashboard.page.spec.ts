@@ -27,9 +27,9 @@ describe('DashboardPage', () => {
     const fixture = TestBed.createComponent(DashboardPage);
     load(fixture);
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('1 verified hosts');
+    expect(text).toContain('1Verified hosts');
     expect(text).toContain('Getting started');
-    expect(text).toContain('No runs yet.');
+    expect(text).toContain('No runs yet');
   });
 
   it('shows the runner command once after pairing', () => {

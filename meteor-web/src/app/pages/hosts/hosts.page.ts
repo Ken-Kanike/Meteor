@@ -3,13 +3,13 @@ import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { ApiService } from '../../core/api.service';
 import { problemText } from '../../core/errors';
 import { Challenge, Target, VerificationMethod } from '../../core/models';
 import { StatusChip } from '../../shared/status-chip';
+import { Icon } from '../../shared/icon';
 
 @Component({
   selector: 'app-hosts',
@@ -18,10 +18,10 @@ import { StatusChip } from '../../shared/status-chip';
     FormsModule,
     MatButtonModule,
     MatButtonToggleModule,
-    MatCardModule,
     MatFormFieldModule,
     MatInputModule,
     StatusChip,
+    Icon,
   ],
   templateUrl: './hosts.page.html',
   styleUrl: './hosts.page.scss',

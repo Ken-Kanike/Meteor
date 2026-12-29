@@ -1,25 +1,18 @@
-import { Component, effect, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
-import { MatIconModule } from '@angular/material/icon';
-import { AuthService } from '../../core/auth.service';
+import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Icon } from '../../shared/icon';
 
 @Component({
   selector: 'app-home',
-  imports: [MatButtonModule, MatIconModule],
+  imports: [RouterLink, Icon],
   templateUrl: './home.page.html',
   styleUrl: './home.page.scss',
 })
 export class HomePage {
-  protected readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
-
-  constructor() {
-    // A signed-in user landing here, such as straight after GitHub sign-in, goes to the dashboard.
-    effect(() => {
-      if (this.auth.signedIn()) {
-        this.router.navigateByUrl('/dashboard');
-      }
-    });
-  }
+  protected readonly steps = [
+    { icon: 'shield', title: 'Prove you own the site', text: 'Add a DNS record or a small file. Meteor only sends load to hosts you control.' },
+    { icon: 'sparkles', title: 'Draft the test', text: 'Paste your OpenAPI spec and a goal, or upload a .jmx file from JMeter.' },
+    { icon: 'terminal', title: 'Run it from your machine', text: 'One Docker command starts the runner. The load comes from you, so the service stays free.' },
+    { icon: 'chart', title: 'Read the report', text: 'Watch latency live, then get a plain-words summary of what slowed down.' },
+  ];
 }

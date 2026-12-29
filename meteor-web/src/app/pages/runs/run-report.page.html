@@ -1,57 +1,71 @@
-<p><a [routerLink]="['/runs', id()]">← Back to the run</a></p>
-<h1 class="page-title">Report</h1>
-
-@if (error()) {
-  <p class="error" role="alert">{{ error() }}</p>
-}
-@if (writing()) {
-  <p role="status">Writing the report…</p>
-}
-
-@if (report(); as r) {
-  @if (facts(); as f) {
-    <div class="now">
-      <div><strong>{{ f.analysis.totals.samples }}</strong> requests</div>
-      <div><strong>{{ f.analysis.totals.p95Ms }} ms</strong> p95</div>
-      <div><strong>{{ f.analysis.totals.errorPercent }}%</strong> errors</div>
+<div class="page">
+  <a [routerLink]="['/runs', id()]" class="back"><app-icon name="arrowLeft" [size]="16" /> Back to the run</a>
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Report</h1>
+      <p class="page-lead">What the run measured, and what it means.</p>
     </div>
-    @if (f.criteria.length) {
-      <mat-card appearance="outlined" class="block">
-        <mat-card-header><mat-card-title>Pass rules</mat-card-title></mat-card-header>
-        <mat-card-content>
-          <ul>
-            @for (c of f.criteria; track c.metric) {
-              <li [class.error]="!c.passed">{{ c.metric }} at most {{ c.max }}: {{ c.passed ? 'met' : 'missed' }} ({{ c.actual }})</li>
-            }
-          </ul>
-        </mat-card-content>
-      </mat-card>
+  </header>
+
+  @if (error()) {
+    <div class="notice bad" role="alert"><app-icon name="alert" /><p>{{ error() }}</p></div>
+  }
+  @if (writing()) {
+    <div class="notice info" role="status"><app-icon name="sparkles" /><p>Writing the report…</p></div>
+  }
+
+  @if (report(); as r) {
+    @if (facts(); as f) {
+      <div class="stats">
+        <div class="stat"><span class="stat-icon"><app-icon name="bolt" /></span>
+          <div><div class="stat-value">{{ f.analysis.totals.samples }}</div><div class="stat-label">Requests</div></div></div>
+        <div class="stat"><span class="stat-icon"><app-icon name="clock" /></span>
+          <div><div class="stat-value">{{ f.analysis.totals.p95Ms }} ms</div><div class="stat-label">p95 response time</div></div></div>
+        <div class="stat"><span class="stat-icon"><app-icon name="alert" /></span>
+          <div><div class="stat-value">{{ f.analysis.totals.errorPercent }}%</div><div class="stat-label">Errors</div></div></div>
+      </div>
+      @if (f.criteria.length) {
+        <section class="panel">
+          <div class="panel-head"><div><h2>Pass rules</h2></div></div>
+          <div class="panel-body">
+            <ul class="criteria">
+              @for (c of f.criteria; track c.metric) {
+                <li [class.pass]="c.passed" [class.fail]="!c.passed">
+                  <app-icon [name]="c.passed ? 'check' : 'alert'" />
+                  {{ c.metric }} at most {{ c.max }}: {{ c.passed ? 'met' : 'missed' }} ({{ c.actual }})
+                </li>
+              }
+            </ul>
+          </div>
+        </section>
+      }
+    }
+
+    <section class="panel">
+      <div class="panel-head"><div><h2>Summary</h2></div></div>
+      <div class="panel-body">
+        <div class="markdown" [innerHTML]="r.markdown | markdown"></div>
+        <p class="muted small written">
+          Written {{ r.createdAt | date: 'MMM d, HH:mm' }} by {{ r.model === 'meteor-template' ? 'Meteor, without AI' : r.model }}.
+          Every number above comes from the run’s measurements.
+        </p>
+      </div>
+    </section>
+
+    @if (facts(); as f) {
+      <section class="panel">
+        <div class="panel-head"><div><h2>Busiest requests</h2></div></div>
+        <div class="panel-body flush table-wrap">
+          <table class="table">
+            <thead><tr><th>Request</th><th class="num">Count</th><th class="num">p95</th><th class="num">Errors</th></tr></thead>
+            <tbody>
+              @for (l of f.analysis.labels.slice(0, 10); track l.label) {
+                <tr><td>{{ l.label }}</td><td class="num">{{ l.samples }}</td><td class="num">{{ l.p95Ms }} ms</td><td class="num">{{ l.errorPercent }}%</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
     }
   }
-
-  <mat-card appearance="outlined" class="block">
-    <mat-card-content>
-      <div class="markdown" [innerHTML]="r.markdown | markdown"></div>
-      <p class="muted">
-        Written {{ r.createdAt | date: 'short' }} by {{ r.model === 'meteor-template' ? 'Meteor, without AI' : r.model }}.
-        Every number above comes from the run's measurements.
-      </p>
-    </mat-card-content>
-  </mat-card>
-
-  @if (facts(); as f) {
-    <mat-card appearance="outlined" class="block">
-      <mat-card-header><mat-card-title>Busiest requests</mat-card-title></mat-card-header>
-      <mat-card-content>
-        <table class="list">
-          <thead><tr><th>Request</th><th>Count</th><th>p95</th><th>Errors</th></tr></thead>
-          <tbody>
-            @for (l of f.analysis.labels.slice(0, 10); track l.label) {
-              <tr><td>{{ l.label }}</td><td>{{ l.samples }}</td><td>{{ l.p95Ms }} ms</td><td>{{ l.errorPercent }}%</td></tr>
-            }
-          </tbody>
-        </table>
-      </mat-card-content>
-    </mat-card>
-  }
-}
+</div>

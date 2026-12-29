@@ -3,7 +3,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { forkJoin } from 'rxjs';
@@ -11,15 +10,19 @@ import { ApiService } from '../../core/api.service';
 import { problemText } from '../../core/errors';
 import { PairedRunner, PlanSummary, Run, Runner, Target } from '../../core/models';
 import { StatusChip } from '../../shared/status-chip';
+import { Icon } from '../../shared/icon';
+import { AuthService } from '../../core/auth.service';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [DatePipe, FormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, StatusChip],
+  imports: [DatePipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, StatusChip, Icon],
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.scss',
 })
 export class DashboardPage {
   private readonly api = inject(ApiService);
+  protected readonly auth = inject(AuthService);
+  protected readonly copied = signal(false);
 
   protected readonly targets = signal<Target[]>([]);
   protected readonly plans = signal<PlanSummary[]>([]);
@@ -38,6 +41,7 @@ export class DashboardPage {
     { done: this.plans().length > 0, text: 'Create or draft a plan', link: '/plans' },
     { done: this.runs().length > 0, text: 'Start your first run', link: '/plans' },
   ]);
+  protected readonly doneCount = computed(() => this.steps().filter((s) => s.done).length);
   protected readonly apiOrigin = window.location.origin;
 
   constructor() {
@@ -83,6 +87,17 @@ export class DashboardPage {
     this.api.revokeRunner(runner.id).subscribe({
       next: () => this.refresh(),
       error: (e) => this.error.set(problemText(e)),
+    });
+  }
+
+  firstName(name: string): string {
+    return name.includes('@') ? name : name.split(' ')[0];
+  }
+
+  copy(text: string): void {
+    navigator.clipboard?.writeText(text).then(() => {
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 2000);
     });
   }
 

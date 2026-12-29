@@ -2,11 +2,11 @@ import { DatePipe } from '@angular/common';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { ApiService } from '../../core/api.service';
 import { problemText } from '../../core/errors';
 import { Report } from '../../core/models';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
+import { Icon } from '../../shared/icon';
 
 interface Facts {
   analysis: {
@@ -18,7 +18,7 @@ interface Facts {
 
 @Component({
   selector: 'app-run-report',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatCardModule, MarkdownPipe],
+  imports: [DatePipe, RouterLink, MatButtonModule, MarkdownPipe, Icon],
   templateUrl: './run-report.page.html',
   styleUrl: './run-detail.page.scss',
 })

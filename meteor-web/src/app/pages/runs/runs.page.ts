@@ -1,47 +1,58 @@
 import { DatePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
+import { MatButtonModule } from '@angular/material/button';
 import { forkJoin } from 'rxjs';
 import { ApiService } from '../../core/api.service';
 import { problemText } from '../../core/errors';
 import { PlanSummary, Run } from '../../core/models';
 import { StatusChip } from '../../shared/status-chip';
+import { Icon } from '../../shared/icon';
 
 @Component({
   selector: 'app-runs',
-  imports: [DatePipe, RouterLink, MatCardModule, StatusChip],
+  imports: [DatePipe, RouterLink, MatButtonModule, StatusChip, Icon],
   template: `
-    <h1 class="page-title">Runs</h1>
-    @if (error()) {
-      <p class="error" role="alert">{{ error() }}</p>
-    }
-    <mat-card appearance="outlined">
-      <mat-card-content>
-        @if (runs().length === 0) {
-          <p class="muted">No runs yet. Start one from a plan's page.</p>
-        } @else {
-          <table class="list">
-            <thead><tr><th>Plan</th><th>Status</th><th>Users</th><th>Started</th><th>Ended</th></tr></thead>
-            <tbody>
-              @for (run of runs(); track run.id) {
-                <tr>
-                  <td><a [routerLink]="['/runs', run.id]">{{ planName(run.planId) }}</a></td>
-                  <td><app-status-chip [status]="run.status" /></td>
-                  <td>{{ run.users }}</td>
-                  <td>{{ run.createdAt | date: 'short' }}</td>
-                  <td>{{ run.endedAt ? (run.endedAt | date: 'short') : '' }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        }
-      </mat-card-content>
-    </mat-card>
-  `,
-  styles: `
-    .list { width: 100%; border-collapse: collapse; }
-    .list th, .list td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+    <div class="page">
+      <header class="page-header">
+        <div>
+          <h1 class="page-title">Runs</h1>
+          <p class="page-lead">Every load test you’ve started, newest first.</p>
+        </div>
+        <a mat-flat-button routerLink="/plans"><app-icon name="play" /> Start from a plan</a>
+      </header>
+      @if (error()) {
+        <div class="notice bad" role="alert"><app-icon name="alert" /><p>{{ error() }}</p></div>
+      }
+      <section class="panel">
+        <div class="panel-body flush">
+          @if (runs().length === 0) {
+            <div class="empty">
+              <span class="empty-icon"><app-icon name="runs" [size]="22" /></span>
+              <strong>No runs yet</strong>
+              <p>Open a plan and press Start run. Your paired runner picks it up within seconds.</p>
+            </div>
+          } @else {
+            <div class="table-wrap">
+              <table class="table">
+                <thead><tr><th>Plan</th><th>Status</th><th class="num">Users</th><th>Started</th><th>Ended</th></tr></thead>
+                <tbody>
+                  @for (run of runs(); track run.id) {
+                    <tr>
+                      <td><a [routerLink]="['/runs', run.id]">{{ planName(run.planId) }}</a></td>
+                      <td><app-status-chip [status]="run.status" /></td>
+                      <td class="num">{{ run.users }}</td>
+                      <td class="muted">{{ run.createdAt | date: 'MMM d, HH:mm' }}</td>
+                      <td class="muted">{{ run.endedAt ? (run.endedAt | date: 'MMM d, HH:mm') : '–' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+        </div>
+      </section>
+    </div>
   `,
 })
 export class RunsPage {

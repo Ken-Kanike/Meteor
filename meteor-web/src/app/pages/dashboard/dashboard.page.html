@@ -1,83 +1,115 @@
-<h1 class="page-title">Dashboard</h1>
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">
+        Dashboard
+      </h1>
+      <p class="page-lead">
+        @if (auth.person(); as me) { Welcome back, {{ firstName(me.name) }}. }
+        Here’s where your load tests stand.
+      </p>
+    </div>
+    <a mat-flat-button routerLink="/plans"><app-icon name="plus" /> New plan</a>
+  </header>
 
-@if (error()) {
-  <p class="error" role="alert">{{ error() }}</p>
-}
+  @if (error()) {
+    <div class="notice bad" role="alert"><app-icon name="alert" /><p>{{ error() }}</p></div>
+  }
 
-@if (!loading()) {
-  <div class="tiles">
-    <mat-card appearance="outlined"><mat-card-content><strong>{{ verified() }}</strong> verified hosts</mat-card-content></mat-card>
-    <mat-card appearance="outlined"><mat-card-content><strong>{{ plans().length }}</strong> plans</mat-card-content></mat-card>
-    <mat-card appearance="outlined"><mat-card-content><strong>{{ activeRunners().length }}</strong> runners</mat-card-content></mat-card>
-    <mat-card appearance="outlined"><mat-card-content><strong>{{ runs().length }}</strong> runs</mat-card-content></mat-card>
+  <div class="stats">
+    <div class="stat"><span class="stat-icon"><app-icon name="hosts" /></span>
+      <div><div class="stat-value">{{ loading() ? '–' : verified() }}</div><div class="stat-label">Verified hosts</div></div></div>
+    <div class="stat"><span class="stat-icon"><app-icon name="plans" /></span>
+      <div><div class="stat-value">{{ loading() ? '–' : plans().length }}</div><div class="stat-label">Plans</div></div></div>
+    <div class="stat"><span class="stat-icon"><app-icon name="terminal" /></span>
+      <div><div class="stat-value">{{ loading() ? '–' : activeRunners().length }}</div><div class="stat-label">Runners</div></div></div>
+    <div class="stat"><span class="stat-icon"><app-icon name="runs" /></span>
+      <div><div class="stat-value">{{ loading() ? '–' : runs().length }}</div><div class="stat-label">Runs</div></div></div>
   </div>
 
-  @if (runs().length === 0) {
-    <mat-card appearance="outlined" class="block">
-      <mat-card-header><mat-card-title>Getting started</mat-card-title></mat-card-header>
-      <mat-card-content>
+  @if (!loading() && runs().length === 0) {
+    <section class="panel">
+      <div class="panel-head"><div><h2>Getting started</h2><p>Four steps to your first load test.</p></div>
+        <span class="muted small">{{ doneCount() }} of 4 done</span></div>
+      <div class="panel-body">
+        <div class="progress"><span [style.width.%]="doneCount() * 25"></span></div>
         <ol class="checklist">
-          @for (step of steps(); track step.text) {
+          @for (step of steps(); track step.text; let i = $index) {
             <li [class.done]="step.done">
+              <span class="tick">@if (step.done) { <app-icon name="check" [size]="14" /> } @else { {{ i + 1 }} }</span>
               @if (step.link && !step.done) {
                 <a [routerLink]="step.link">{{ step.text }}</a>
               } @else {
-                {{ step.text }}
+                <span>{{ step.text }}</span>
               }
             </li>
           }
         </ol>
-      </mat-card-content>
-    </mat-card>
+      </div>
+    </section>
   }
 
-  <mat-card appearance="outlined" class="block">
-    <mat-card-header><mat-card-title>Recent runs</mat-card-title></mat-card-header>
-    <mat-card-content>
-      @if (runs().length === 0) {
-        <p class="muted">No runs yet.</p>
-      } @else {
-        <table class="list">
-          <thead><tr><th>Plan</th><th>Status</th><th>Users</th><th>Started</th></tr></thead>
-          <tbody>
-            @for (run of runs().slice(0, 10); track run.id) {
-              <tr>
-                <td><a [routerLink]="['/runs', run.id]">{{ planName(run.planId) }}</a></td>
-                <td><app-status-chip [status]="run.status" /></td>
-                <td>{{ run.users }}</td>
-                <td>{{ run.createdAt | date: 'short' }}</td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      }
-    </mat-card-content>
-  </mat-card>
+  <div class="grid-2">
+    <section class="panel">
+      <div class="panel-head"><div><h2>Recent runs</h2></div><a routerLink="/runs" class="small">View all</a></div>
+      <div class="panel-body flush">
+        @if (runs().length === 0) {
+          <div class="empty">
+            <span class="empty-icon"><app-icon name="runs" [size]="22" /></span>
+            <strong>No runs yet</strong>
+            <p>Start one from a plan’s page once a runner is paired.</p>
+          </div>
+        } @else {
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Plan</th><th>Status</th><th class="num">Users</th><th>Started</th></tr></thead>
+              <tbody>
+                @for (run of runs().slice(0, 8); track run.id) {
+                  <tr>
+                    <td><a [routerLink]="['/runs', run.id]">{{ planName(run.planId) }}</a></td>
+                    <td><app-status-chip [status]="run.status" /></td>
+                    <td class="num">{{ run.users }}</td>
+                    <td class="muted">{{ run.createdAt | date: 'MMM d, HH:mm' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </section>
 
-  <mat-card appearance="outlined" class="block">
-    <mat-card-header><mat-card-title>Runners</mat-card-title></mat-card-header>
-    <mat-card-content>
-      <p class="muted">A runner sends the load from your own machine. Pair one, then start it with Docker.</p>
-      @for (runner of activeRunners(); track runner.id) {
-        <div class="runner">
-          <span><strong>{{ runner.name }}</strong>
-            <span class="muted">{{ runner.lastSeenAt ? 'last seen ' + (runner.lastSeenAt | date: 'short') : 'never connected' }}</span></span>
-          <button mat-button (click)="revoke(runner)">Revoke</button>
-        </div>
-      }
-      <form class="pair" (ngSubmit)="pair()">
-        <mat-form-field appearance="outline">
-          <mat-label>Runner name</mat-label>
-          <input matInput name="runnerName" [(ngModel)]="runnerName" maxlength="60" />
-        </mat-form-field>
-        <button mat-flat-button type="submit">Pair a runner</button>
-      </form>
-      @if (paired(); as p) {
-        <div class="token" role="status">
-          <p><strong>Copy this now.</strong> The token is shown only once; pair again if you lose it.</p>
-          <pre>{{ command(p.token) }}</pre>
-        </div>
-      }
-    </mat-card-content>
-  </mat-card>
-}
+    <section class="panel">
+      <div class="panel-head"><div><h2>Runners</h2><p>A runner sends the load from your own machine.</p></div></div>
+      <div class="panel-body runners">
+        @for (runner of activeRunners(); track runner.id) {
+          <div class="runner">
+            <span class="runner-icon" [class.live]="!!runner.lastSeenAt"><app-icon name="terminal" /></span>
+            <div class="runner-text">
+              <strong>{{ runner.name }}</strong>
+              <span class="muted small">{{ runner.lastSeenAt ? 'Last seen ' + (runner.lastSeenAt | date: 'MMM d, HH:mm') : 'Never connected' }}</span>
+            </div>
+            <button mat-button (click)="revoke(runner)">Revoke</button>
+          </div>
+        }
+        <form class="form-row" (ngSubmit)="pair()">
+          <mat-form-field appearance="outline" class="grow" subscriptSizing="dynamic">
+            <mat-label>Runner name</mat-label>
+            <input matInput name="runnerName" [(ngModel)]="runnerName" maxlength="60" />
+          </mat-form-field>
+          <button mat-flat-button type="submit" class="pair-button">Pair a runner</button>
+        </form>
+        @if (paired(); as p) {
+          <div class="notice warn token" role="status">
+            <app-icon name="alert" />
+            <div>
+              <p><strong>Copy this now.</strong> The token is shown only once; pair again if you lose it.</p>
+              <pre>{{ command(p.token) }}</pre>
+              <button mat-stroked-button type="button" (click)="copy(command(p.token))"><app-icon name="copy" /> {{ copied() ? 'Copied' : 'Copy command' }}</button>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+</div>

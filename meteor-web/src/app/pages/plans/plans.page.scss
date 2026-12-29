@@ -1,43 +1,139 @@
-.block {
-  margin-bottom: 1rem;
+.plans-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.saved {
+  position: sticky;
+  top: 1.5rem;
 }
 
 .tab {
-  padding: 1rem 0;
-}
+  display: grid;
+  gap: 0.25rem;
+  padding: 1.25rem 0 0.5rem;
 
-.wide {
-  width: 100%;
-}
-
-.row {
-  display: flex;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.file {
-  display: block;
-  margin-bottom: 1rem;
-
-  input {
-    margin-left: 0.5rem;
+  > button {
+    justify-self: start;
   }
-}
 
-.editor textarea {
-  font-family: 'Roboto Mono', ui-monospace, monospace;
-  font-size: 0.85rem;
+  .notice {
+    margin-bottom: 0.75rem;
+  }
 }
 
 .notes {
   margin-top: 1rem;
+
+  p,
+  ul {
+    margin: 0;
+  }
+
+  ul {
+    padding-left: 1.1rem;
+    margin-top: 0.35rem;
+  }
 }
 
-.plans li {
-  margin-bottom: 0.5rem;
+.editor-block {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
 
-  .muted {
-    margin-left: 0.5rem;
+.editor textarea {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  line-height: 1.5;
+}
+
+.save-row {
+  margin-top: 0.85rem;
+}
+
+.plan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0.4rem;
+
+  a {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 0.7rem;
+    border-radius: 10px;
+    color: var(--text);
+
+    &:hover {
+      background: var(--surface-2);
+      text-decoration: none;
+    }
+  }
+}
+
+.plan-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  flex: none;
+}
+
+.plan-text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  line-height: 1.35;
+
+  strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.go {
+  color: var(--faint);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  width: fit-content;
+
+  &:hover {
+    color: var(--text);
+    text-decoration: none;
+  }
+}
+
+.start {
+  margin-top: 0.2rem;
+}
+
+.finding {
+  margin-bottom: 0.75rem;
+}
+
+.danger {
+  color: var(--bad) !important;
+}
+
+@media (max-width: 1100px) {
+  .plans-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .saved {
+    position: static;
   }
 }

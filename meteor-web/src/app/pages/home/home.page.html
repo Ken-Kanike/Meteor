@@ -1,27 +1,55 @@
 <section class="hero">
-  <h1>Will your API hold up when everyone shows up?</h1>
-  <p>
-    Meteor writes Apache JMeter load tests from your OpenAPI spec, runs them from your own machine,
-    streams the results live and explains what slowed down in plain words. Free and open source.
+  <span class="pill"><app-icon name="bolt" [size]="14" /> Free and open source</span>
+  <h1>Will your API hold up when <span class="glow">everyone shows up?</span></h1>
+  <p class="lead">
+    Meteor writes Apache JMeter load tests from your OpenAPI spec, runs them from your own machine, streams the
+    results live and explains what slowed down in plain words.
   </p>
-  <button mat-flat-button (click)="auth.signIn()">Sign in with GitHub</button>
+  <div class="hero-actions">
+    <a class="cta big" routerLink="/sign-up">Get started free <app-icon name="arrowRight" /></a>
+    <a class="cta big ghost" routerLink="/sign-in">Sign in</a>
+  </div>
+
+  <div class="preview" aria-hidden="true">
+    <div class="preview-bar"><span></span><span></span><span></span></div>
+    <div class="preview-body">
+      <div class="preview-stats">
+        <div><small>Requests / s</small><strong>1,284</strong></div>
+        <div><small>p95</small><strong>182 ms</strong></div>
+        <div><small>Errors</small><strong class="ok">0.2%</strong></div>
+      </div>
+      <svg viewBox="0 0 400 110" preserveAspectRatio="none" class="preview-chart">
+        <defs>
+          <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#6d5dfc" stop-opacity="0.35" />
+            <stop offset="1" stop-color="#6d5dfc" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        <path d="M0 90 C40 88 60 70 100 72 S160 60 200 58 S260 40 300 46 S360 22 400 18 V110 H0 Z" fill="url(#fill)" />
+        <path d="M0 90 C40 88 60 70 100 72 S160 60 200 58 S260 40 300 46 S360 22 400 18" fill="none" stroke="#6d5dfc" stroke-width="2.5" />
+        <path d="M0 100 C60 98 120 92 200 90 S320 80 400 74" fill="none" stroke="#e879f9" stroke-width="2" stroke-dasharray="4 4" />
+      </svg>
+    </div>
+  </div>
 </section>
 
-<section class="steps">
-  <div>
-    <h2>1. Prove you own the site</h2>
-    <p>Add a DNS record or a small file. Meteor only tests hosts you control.</p>
+<section class="how">
+  <h2>From spec to report in four steps</h2>
+  <div class="steps">
+    @for (step of steps; track step.title; let i = $index) {
+      <article class="step">
+        <div class="step-icon"><app-icon [name]="step.icon" [size]="20" /></div>
+        <span class="step-num">Step {{ i + 1 }}</span>
+        <h3>{{ step.title }}</h3>
+        <p>{{ step.text }}</p>
+      </article>
+    }
   </div>
-  <div>
-    <h2>2. Draft the test</h2>
-    <p>Paste your OpenAPI spec and a goal, or upload an existing <code>.jmx</code> file.</p>
-  </div>
-  <div>
-    <h2>3. Run it from your machine</h2>
-    <p>The runner is one Docker command. Load comes from you, so the service stays free.</p>
-  </div>
-  <div>
-    <h2>4. Read the report</h2>
-    <p>See where response times bent upward and what to try next.</p>
-  </div>
+</section>
+
+<section class="closing">
+  <h2>Bring your own AI key, keep your costs at zero</h2>
+  <p>Save a free Gemini or Groq key in Settings and Meteor uses it for your drafts and reports. Without one, you
+    still get every chart and a plain report.</p>
+  <a class="cta big" routerLink="/sign-up">Create your account</a>
 </section>

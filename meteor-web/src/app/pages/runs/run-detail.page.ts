@@ -3,18 +3,18 @@ import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { ApiService } from '../../core/api.service';
 import { problemText } from '../../core/errors';
 import { ACTIVE_STATUSES, Run, SecondMetrics } from '../../core/models';
 import { LineChart } from '../../shared/line-chart';
 import { StatusChip } from '../../shared/status-chip';
+import { Icon } from '../../shared/icon';
 import { LiveStream } from './live-stream';
 import { toSeries } from './run-series';
 
 @Component({
   selector: 'app-run-detail',
-  imports: [DatePipe, RouterLink, MatButtonModule, MatCardModule, LineChart, StatusChip],
+  imports: [DatePipe, RouterLink, MatButtonModule, LineChart, StatusChip, Icon],
   templateUrl: './run-detail.page.html',
   styleUrl: './run-detail.page.scss',
 })

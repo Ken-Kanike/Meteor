@@ -1,64 +1,84 @@
-<p><a routerLink="/plans">← All plans</a></p>
+<div class="page">
+  <a routerLink="/plans" class="back"><app-icon name="arrowLeft" [size]="16" /> All plans</a>
 
-@if (error()) {
-  <p class="error" role="alert">{{ error() }}</p>
-}
-@if (message()) {
-  <p role="status">{{ message() }}</p>
-}
-
-@if (plan(); as p) {
-  <h1 class="page-title">{{ p.name }}</h1>
-
-  <mat-card appearance="outlined" class="block">
-    <mat-card-header><mat-card-title>Run it</mat-card-title></mat-card-header>
-    <mat-card-content>
-      @if (runners().length === 0) {
-        <p class="muted">Pair a runner on the <a routerLink="/dashboard">dashboard</a> first. The load is sent from your machine.</p>
-      } @else {
-        <div class="row">
-          <mat-form-field appearance="outline">
-            <mat-label>Runner</mat-label>
-            <mat-select [(ngModel)]="runnerId" name="runner">
-              <mat-option [value]="null">Any of my runners</mat-option>
-              @for (r of runners(); track r.id) {
-                <mat-option [value]="r.id">{{ r.name }}</mat-option>
-              }
-            </mat-select>
-          </mat-form-field>
-        </div>
-      }
-      <button mat-flat-button (click)="runIt()" [disabled]="busy() || runners().length === 0">Start run</button>
-      <a mat-button [href]="exportUrl()" download>Download as .jmx</a>
-      <button mat-button (click)="remove()">Delete plan</button>
-    </mat-card-content>
-  </mat-card>
-
-  @if (inspection(); as i) {
-    <mat-card appearance="outlined" class="block">
-      <mat-card-header><mat-card-title>What this file does</mat-card-title></mat-card-header>
-      <mat-card-content>
-        <p>Hosts it calls: {{ i.hosts.length ? i.hosts.join(', ') : 'set at run time' }}</p>
-        @for (f of i.findings; track f.element + f.kind) {
-          <p class="error">{{ f.element }}: {{ f.detail }}</p>
-        }
-        <button mat-stroked-button (click)="explain()" [disabled]="busy()">Explain this file</button>
-        @if (explanation(); as e) {
-          <div class="markdown" [innerHTML]="e.markdown | markdown"></div>
-          <p class="muted">Written by {{ e.model === 'meteor-template' ? 'Meteor' : e.model }}.</p>
-        }
-      </mat-card-content>
-    </mat-card>
-  } @else {
-    <mat-card appearance="outlined" class="block">
-      <mat-card-header><mat-card-title>Plan</mat-card-title></mat-card-header>
-      <mat-card-content>
-        <mat-form-field appearance="outline" class="wide editor">
-          <mat-label>Plan JSON</mat-label>
-          <textarea matInput rows="20" name="planJson" [(ngModel)]="planJson" spellcheck="false"></textarea>
-        </mat-form-field>
-        <button mat-flat-button (click)="save()" [disabled]="busy()">Save changes</button>
-      </mat-card-content>
-    </mat-card>
+  @if (error()) {
+    <div class="notice bad" role="alert"><app-icon name="alert" /><p>{{ error() }}</p></div>
   }
-}
+  @if (message()) {
+    <div class="notice good" role="status"><app-icon name="check" /><p>{{ message() }}</p></div>
+  }
+
+  @if (plan(); as p) {
+    <header class="page-header">
+      <div>
+        <span class="eyebrow"><app-icon name="plans" [size]="15" /> {{ p.source === 'JMX' ? '.jmx file' : 'Meteor plan' }} · version {{ p.version }}</span>
+        <h1 class="page-title">{{ p.name }}</h1>
+      </div>
+      <div class="button-row">
+        <button mat-stroked-button type="button" (click)="download()"><app-icon name="download" /> Download as .jmx</button>
+        <button mat-button type="button" class="danger" (click)="remove()"><app-icon name="trash" /> Delete plan</button>
+      </div>
+    </header>
+
+    <section class="panel run-panel">
+      <div class="panel-head"><div><h2>Run it</h2><p>The load is sent from your own machine through a paired runner.</p></div></div>
+      <div class="panel-body">
+        @if (runners().length === 0) {
+          <div class="notice warn">
+            <app-icon name="terminal" />
+            <p>Pair a runner on the <a routerLink="/dashboard">dashboard</a> first, then start it with Docker.</p>
+          </div>
+        } @else {
+          <div class="form-row">
+            <mat-form-field appearance="outline" class="grow" subscriptSizing="dynamic">
+              <mat-label>Runner</mat-label>
+              <mat-select [(ngModel)]="runnerId" name="runner">
+                <mat-option [value]="null">Any of my runners</mat-option>
+                @for (r of runners(); track r.id) {
+                  <mat-option [value]="r.id">{{ r.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <button mat-flat-button type="button" class="start" (click)="runIt()" [disabled]="busy()"><app-icon name="play" /> Start run</button>
+          </div>
+        }
+        @if (runners().length === 0) {
+          <button mat-flat-button type="button" class="start-alone" (click)="runIt()" [disabled]="true"><app-icon name="play" /> Start run</button>
+        }
+      </div>
+    </section>
+
+    @if (inspection(); as i) {
+      <section class="panel">
+        <div class="panel-head">
+          <div><h2>What this file does</h2><p>Hosts it calls: {{ i.hosts.length ? i.hosts.join(', ') : 'set at run time' }}</p></div>
+          <button mat-stroked-button type="button" (click)="explain()" [disabled]="busy()"><app-icon name="sparkles" /> Explain this file</button>
+        </div>
+        <div class="panel-body">
+          @for (f of i.findings; track f.element + f.kind) {
+            <div class="notice warn finding"><app-icon name="alert" /><p><strong>{{ f.element }}</strong>: {{ f.detail }}</p></div>
+          }
+          @if (explanation(); as e) {
+            <div class="markdown" [innerHTML]="e.markdown | markdown"></div>
+            <p class="muted small">Written by {{ e.model === 'meteor-template' ? 'Meteor' : e.model }}.</p>
+          } @else if (!i.findings.length) {
+            <p class="muted">Nothing unusual found. Ask for an explanation to get a plain-words summary.</p>
+          }
+        </div>
+      </section>
+    } @else {
+      <section class="panel">
+        <div class="panel-head"><div><h2>Plan</h2><p>Edit the steps, load and pass rules, then save.</p></div></div>
+        <div class="panel-body">
+          <mat-form-field appearance="outline" class="wide editor" subscriptSizing="dynamic">
+            <mat-label>Plan JSON</mat-label>
+            <textarea matInput rows="20" name="planJson" [(ngModel)]="planJson" spellcheck="false"></textarea>
+          </mat-form-field>
+          <div class="button-row save-row">
+            <button mat-flat-button type="button" (click)="save()" [disabled]="busy()">Save changes</button>
+          </div>
+        </div>
+      </section>
+    }
+  }
+</div>

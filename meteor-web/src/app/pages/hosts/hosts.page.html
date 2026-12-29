@@ -1,67 +1,86 @@
-<h1 class="page-title">Hosts</h1>
-<p class="muted">
-  Meteor sends load only to hosts you've proved you control. A proof lasts 30 days, and each host is checked on
-  its own: verifying <code>example.com</code> does not cover <code>api.example.com</code>.
-</p>
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Hosts</h1>
+      <p class="page-lead">
+        Meteor sends load only to hosts you’ve proved you control. A proof lasts 30 days, and each host is checked on
+        its own: verifying <code>example.com</code> does not cover <code>api.example.com</code>.
+      </p>
+    </div>
+  </header>
 
-@if (error()) {
-  <p class="error" role="alert">{{ error() }}</p>
-}
-@if (message()) {
-  <p role="status">{{ message() }}</p>
-}
+  @if (error()) {
+    <div class="notice bad" role="alert"><app-icon name="alert" /><p>{{ error() }}</p></div>
+  }
+  @if (message()) {
+    <div class="notice good" role="status"><app-icon name="check" /><p>{{ message() }}</p></div>
+  }
 
-<mat-card appearance="outlined" class="block">
-  <mat-card-header><mat-card-title>Add a host</mat-card-title></mat-card-header>
-  <mat-card-content>
-    <form (ngSubmit)="start()" class="add">
-      <mat-form-field appearance="outline" class="grow">
-        <mat-label>Host name</mat-label>
-        <input matInput name="host" [(ngModel)]="host" placeholder="api.example.com" required />
-      </mat-form-field>
-      <mat-button-toggle-group name="method" [(ngModel)]="method" aria-label="How to prove ownership">
-        <mat-button-toggle value="DNS">DNS record</mat-button-toggle>
-        <mat-button-toggle value="FILE">File on the site</mat-button-toggle>
-      </mat-button-toggle-group>
-      <button mat-flat-button type="submit" [disabled]="busy() || !host.trim()">Get my proof</button>
-    </form>
+  <section class="panel">
+    <div class="panel-head"><div><h2>Add a host</h2><p>Pick how you’ll prove it’s yours, then get a one-time proof.</p></div></div>
+    <div class="panel-body">
+      <form (ngSubmit)="start()" class="form-row add">
+        <mat-form-field appearance="outline" class="grow" subscriptSizing="dynamic">
+          <mat-label>Host name</mat-label>
+          <input matInput name="host" [(ngModel)]="host" placeholder="api.example.com" required />
+        </mat-form-field>
+        <mat-button-toggle-group name="method" [(ngModel)]="method" aria-label="How to prove ownership" hideSingleSelectionIndicator>
+          <mat-button-toggle value="DNS">DNS record</mat-button-toggle>
+          <mat-button-toggle value="FILE">File on the site</mat-button-toggle>
+        </mat-button-toggle-group>
+        <button mat-flat-button type="submit" [disabled]="busy() || !host.trim()">Get my proof</button>
+      </form>
 
-    @if (challenge(); as c) {
-      <div class="challenge">
-        <p>{{ c.instructions }}</p>
-        <pre>{{ c.challenge }}</pre>
-        <div class="actions">
-          <button mat-stroked-button (click)="copy(c.challenge)">Copy</button>
-          <button mat-flat-button (click)="check(c.target)" [disabled]="busy()">I've added it, check now</button>
+      @if (challenge(); as c) {
+        <div class="challenge">
+          <div class="challenge-step">
+            <span class="step-num">1</span>
+            <p>{{ c.instructions }}</p>
+          </div>
+          <pre>{{ c.challenge }}</pre>
+          <div class="challenge-step">
+            <span class="step-num">2</span>
+            <p>When it’s live, ask Meteor to check. DNS changes can take a few minutes to show up.</p>
+          </div>
+          <div class="button-row">
+            <button mat-stroked-button type="button" (click)="copy(c.challenge)"><app-icon name="copy" /> Copy</button>
+            <button mat-flat-button type="button" (click)="check(c.target)" [disabled]="busy()">I've added it, check now</button>
+          </div>
         </div>
-      </div>
-    }
-  </mat-card-content>
-</mat-card>
+      }
+    </div>
+  </section>
 
-<mat-card appearance="outlined" class="block">
-  <mat-card-header><mat-card-title>Your hosts</mat-card-title></mat-card-header>
-  <mat-card-content>
-    @if (targets().length === 0) {
-      <p class="muted">No hosts yet.</p>
-    } @else {
-      <table class="list">
-        <thead><tr><th>Host</th><th>Proof</th><th>Status</th><th>Valid until</th><th></th></tr></thead>
-        <tbody>
-          @for (t of targets(); track t.id) {
-            <tr>
-              <td>{{ t.host }}</td>
-              <td>{{ t.method === 'DNS' ? 'DNS record' : 'File' }}</td>
-              <td><app-status-chip [status]="t.status" /></td>
-              <td>{{ t.expiresAt ? (t.expiresAt | date: 'mediumDate') : '' }}</td>
-              <td class="row-actions">
-                <button mat-button (click)="check(t)" [disabled]="busy()">Check again</button>
-                <button mat-button (click)="remove(t)">Remove</button>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    }
-  </mat-card-content>
-</mat-card>
+  <section class="panel">
+    <div class="panel-head"><div><h2>Your hosts</h2></div></div>
+    <div class="panel-body flush">
+      @if (targets().length === 0) {
+        <div class="empty">
+          <span class="empty-icon"><app-icon name="hosts" [size]="22" /></span>
+          <strong>No hosts yet</strong>
+          <p>Add the host you want to test above. Staging environments are a good place to start.</p>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Host</th><th>Proof</th><th>Status</th><th>Valid until</th><th></th></tr></thead>
+            <tbody>
+              @for (t of targets(); track t.id) {
+                <tr>
+                  <td><strong class="mono">{{ t.host }}</strong></td>
+                  <td class="muted">{{ t.method === 'DNS' ? 'DNS record' : 'File' }}</td>
+                  <td><app-status-chip [status]="t.status" /></td>
+                  <td class="muted">{{ t.expiresAt ? (t.expiresAt | date: 'mediumDate') : '–' }}</td>
+                  <td class="actions">
+                    <button mat-button (click)="check(t)" [disabled]="busy()">Check again</button>
+                    <button mat-button (click)="remove(t)">Remove</button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </section>
+</div>
