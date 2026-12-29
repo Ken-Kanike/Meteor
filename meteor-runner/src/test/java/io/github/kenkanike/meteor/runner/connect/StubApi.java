@@ -48,7 +48,9 @@ final class StubApi implements AutoCloseable {
             exchange.sendResponseHeaders(200, -1);
             exchange.close();
         });
-        server.createContext("/.well-known/meteor-keys", exchange -> respond(exchange, 200,
+        // Like the real api, which reads any token sent here as a Clerk token and refuses a runner's.
+        server.createContext("/.well-known/meteor-keys", exchange -> respond(exchange,
+                exchange.getRequestHeaders().containsKey("Authorization") ? 401 : 200,
                 "{\"keys\":[{\"kty\":\"OKP\",\"crv\":\"Ed25519\",\"x\":\"" + Ed25519Keys.toJwkX(keys.getPublic()) + "\"}]}"));
         server.createContext("/api/v1/runner/", this::runnerApi);
         server.setExecutor(Executors.newFixedThreadPool(8));

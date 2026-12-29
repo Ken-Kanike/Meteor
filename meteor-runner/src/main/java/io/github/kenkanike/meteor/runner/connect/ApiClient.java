@@ -64,12 +64,13 @@ public class ApiClient {
     }
 
     /**
-     * Fetches the public key that signs manifests.
+     * Fetches the public key that signs manifests. The key is public and served outside the runner's own paths, where
+     * the api accepts only Clerk tokens, so the pairing token stays out of this call.
      *
      * @return the JWK {@code x} value
      */
     public String manifestKey() throws IOException, InterruptedException {
-        JsonNode body = JSON.readTree(send(get("/.well-known/meteor-keys", Duration.ofSeconds(15))).body());
+        JsonNode body = JSON.readTree(send(plain("/.well-known/meteor-keys", Duration.ofSeconds(15)).GET().build()).body());
         return body.get("keys").get(0).get("x").asString();
     }
 
@@ -134,9 +135,12 @@ public class ApiClient {
     }
 
     private HttpRequest.Builder builder(String path, Duration timeout) {
+        return plain(path, timeout).header("Authorization", "Bearer " + token);
+    }
+
+    private HttpRequest.Builder plain(String path, Duration timeout) {
         return HttpRequest.newBuilder(base.resolve(path))
                 .timeout(timeout)
-                .header("Authorization", "Bearer " + token)
                 .header("X-Meteor-Runner-Version", version)
                 .header("User-Agent", "Meteor runner/" + version);
     }
