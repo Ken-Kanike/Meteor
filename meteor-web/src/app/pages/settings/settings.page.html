@@ -66,34 +66,37 @@
         }
       }
 
-      @for (p of providers; track p.name) {
-        <article class="key" [attr.aria-label]="p.title + ' key'">
-          <div class="key-head">
-            <div class="key-title">
-              <span class="key-icon"><app-icon name="key" /></span>
-              <div>
-                <h3>{{ p.title }}</h3>
+      <p class="muted small order">
+        One key is enough. With several, Meteor tries them in turn when one can’t answer.
+      </p>
+
+      <div class="providers">
+        @for (p of providers; track p.name) {
+          <article class="key" [attr.aria-label]="p.title + ' key'">
+            <div class="key-row">
+              <div class="key-title">
+                <h3>{{ p.title }} <span class="cost" [class.paid]="!p.free">{{ p.free ? 'Free tier' : 'Paid' }}</span></h3>
                 <p class="muted small">{{ p.blurb }}</p>
               </div>
-            </div>
-            @if (saved(p.name); as at) {
-              <span class="badge good"><app-icon name="check" [size]="14" /> Saved {{ at | date: 'mediumDate' }}</span>
-            } @else {
-              <span class="badge">Not set</span>
-            }
-          </div>
-
-          @if (vault.state() === 'unlocked') {
-            @if (saved(p.name) && editing() !== p.name) {
-              <div class="saved-row">
-                <span class="masked mono" aria-label="Saved key, hidden">••••••••••••••••••••</span>
+              @if (saved(p.name); as at) {
+                <span class="badge good"><app-icon name="check" [size]="14" /> Saved {{ at | date: 'mediumDate' }}</span>
+              }
+              @if (vault.state() === 'unlocked' && editing() !== p.name) {
                 <div class="button-row">
-                  <button mat-stroked-button type="button" (click)="check(p)" [disabled]="busy() === p.name">Test key</button>
-                  <button mat-stroked-button type="button" (click)="editing.set(p.name)">Replace</button>
-                  <button mat-button type="button" class="danger" (click)="remove(p)" [disabled]="busy() === p.name">Remove</button>
+                  @if (saved(p.name)) {
+                    <button mat-stroked-button type="button" (click)="check(p)" [disabled]="busy() === p.name">
+                      {{ busy() === p.name ? 'Testing…' : 'Test key' }}
+                    </button>
+                    <button mat-button type="button" (click)="open(p)">Replace</button>
+                    <button mat-button type="button" class="danger" (click)="remove(p)" [disabled]="busy() === p.name">Remove</button>
+                  } @else {
+                    <button mat-stroked-button type="button" (click)="open(p)" [attr.aria-label]="'Add ' + p.title + ' key'">Add key</button>
+                  }
                 </div>
-              </div>
-            } @else {
+              }
+            </div>
+
+            @if (vault.state() === 'unlocked' && editing() === p.name) {
               <form class="form-row" (ngSubmit)="save(p)" autocomplete="off">
                 <mat-form-field appearance="outline" class="grow" subscriptSizing="dynamic">
                   <mat-label>{{ p.title }} API key</mat-label>
@@ -101,31 +104,35 @@
                     [placeholder]="p.prefix" autocomplete="off" spellcheck="false" />
                 </mat-form-field>
                 <div class="button-row form-buttons">
-                  <button mat-flat-button type="submit" [disabled]="busy() === p.name || !draft[p.name].trim()">
+                  <button mat-flat-button type="submit" [disabled]="busy() === p.name || !draft[p.name]?.trim()">
                     {{ busy() === p.name ? 'Saving…' : 'Save key' }}
                   </button>
-                  @if (editing() === p.name) {
-                    <button mat-button type="button" (click)="cancel(p)">Cancel</button>
-                  }
+                  <button mat-button type="button" (click)="cancel(p)">Cancel</button>
                 </div>
               </form>
               <a class="small console" [href]="p.console" target="_blank" rel="noopener noreferrer">
                 {{ p.consoleLabel }} <app-icon name="external" [size]="13" />
               </a>
             }
-          } @else {
-            <p class="muted small">{{ vault.state() === 'none' ? 'Set a passphrase above to add a key.' : 'Unlock above to test, replace or remove it.' }}</p>
-          }
 
-          @if (message(); as m) {
-            @if (m.provider === p.name) {
-              <div class="notice" [class.good]="m.tone === 'good'" [class.bad]="m.tone === 'bad'" role="status">
-                <p>{{ m.text }}</p>
-              </div>
+            @if (severalKeys() && saved(p.name)) {
+              @if (vault.first() === p.name) {
+                <p class="first small">Tried first</p>
+              } @else {
+                <button type="button" class="make-first small" (click)="vault.useFirst(p.name)">Try {{ p.title }} first</button>
+              }
             }
-          }
-        </article>
-      }
+
+            @if (message(); as m) {
+              @if (m.provider === p.name) {
+                <div class="notice" [class.good]="m.tone === 'good'" [class.bad]="m.tone === 'bad'" role="status">
+                  <p>{{ m.text }}</p>
+                </div>
+              }
+            }
+          </article>
+        }
+      </div>
 
       <div class="notice info">
         <app-icon name="shield" />

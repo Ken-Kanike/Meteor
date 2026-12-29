@@ -1,44 +1,16 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { firstValueFrom } from 'rxjs';
+import { AI_PROVIDERS, AiProvider, AiProviderName } from '../../core/ai-providers';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { problemText } from '../../core/errors';
 import { KeyVault } from '../../core/key-vault.service';
-import { AiProviderName } from '../../core/models';
 import { Icon } from '../../shared/icon';
-
-interface ProviderInfo {
-  name: AiProviderName;
-  title: string;
-  blurb: string;
-  console: string;
-  consoleLabel: string;
-  prefix: string;
-}
-
-const PROVIDERS: ProviderInfo[] = [
-  {
-    name: 'gemini',
-    title: 'Google Gemini',
-    blurb: 'Tried first. A free key from Google AI Studio is enough.',
-    console: 'https://aistudio.google.com/apikey',
-    consoleLabel: 'Get a key in Google AI Studio',
-    prefix: 'AIza…',
-  },
-  {
-    name: 'groq',
-    title: 'Groq',
-    blurb: 'Used when Gemini has no key or can’t answer. Its free tier is fast.',
-    console: 'https://console.groq.com/keys',
-    consoleLabel: 'Get a key in the Groq console',
-    prefix: 'gsk_…',
-  },
-];
 
 type Message = { provider: string; text: string; tone: 'good' | 'bad' } | null;
 
@@ -53,18 +25,27 @@ export class SettingsPage {
   private readonly api = inject(ApiService);
   protected readonly auth = inject(AuthService);
   protected readonly vault = inject(KeyVault);
-  protected readonly providers = PROVIDERS;
+  protected readonly providers = AI_PROVIDERS;
 
   protected readonly busy = signal<string | null>(null);
   protected readonly message = signal<Message>(null);
   protected readonly vaultError = signal<string | null>(null);
   protected readonly editing = signal<string | null>(null);
-  protected draft: Record<string, string> = { gemini: '', groq: '' };
+  protected draft: Partial<Record<AiProviderName, string>> = {};
   protected passphrase = '';
   protected confirmPassphrase = '';
 
   saved(name: AiProviderName): string | null {
     return this.vault.saved()[name] ?? null;
+  }
+
+  /** Order only matters once there are two keys to choose between. */
+  protected readonly severalKeys = computed(() => Object.keys(this.vault.saved()).length > 1);
+
+  open(p: AiProvider): void {
+    this.message.set(null);
+    this.draft[p.name] = '';
+    this.editing.set(p.name);
   }
 
   async createVault(): Promise<void> {
@@ -98,8 +79,8 @@ export class SettingsPage {
     }
   }
 
-  async save(p: ProviderInfo): Promise<void> {
-    const key = this.draft[p.name].trim();
+  async save(p: AiProvider): Promise<void> {
+    const key = this.draft[p.name]?.trim();
     if (!key) {
       return;
     }
@@ -116,7 +97,7 @@ export class SettingsPage {
     }
   }
 
-  async check(p: ProviderInfo): Promise<void> {
+  async check(p: AiProvider): Promise<void> {
     const key = this.vault.keys()[p.name];
     if (!key) {
       return;
@@ -141,7 +122,7 @@ export class SettingsPage {
     }
   }
 
-  async remove(p: ProviderInfo): Promise<void> {
+  async remove(p: AiProvider): Promise<void> {
     if (!confirm(`Remove your ${p.title} key from this browser?`)) {
       return;
     }
@@ -154,7 +135,7 @@ export class SettingsPage {
     }
   }
 
-  cancel(p: ProviderInfo): void {
+  cancel(p: AiProvider): void {
     this.draft[p.name] = '';
     this.editing.set(null);
   }

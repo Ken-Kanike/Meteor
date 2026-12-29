@@ -3,29 +3,39 @@
   gap: 1rem;
 }
 
-.key {
-  display: grid;
-  gap: 0.9rem;
-  padding: 1.1rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
+.order {
+  margin: 0;
 }
 
-.key-head {
+.providers {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.key {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.95rem 1.1rem;
+
+  & + & {
+    border-top: 1px solid var(--border);
+  }
+}
+
+.key-row {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
+  align-items: center;
+  gap: 0.6rem 1rem;
   flex-wrap: wrap;
 }
 
 .key-title {
-  display: flex;
-  gap: 0.8rem;
-  align-items: flex-start;
+  flex: 1 1 16rem;
 
   h3 {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
     font-size: 1rem;
   }
 
@@ -34,14 +44,32 @@
   }
 }
 
-.key-icon {
-  display: grid;
-  place-items: center;
-  width: 2.2rem;
-  height: 2.2rem;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent-text);
+.cost {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--good);
+
+  &.paid {
+    color: var(--muted);
+  }
+}
+
+.first {
+  margin: 0;
+  color: var(--muted);
+}
+
+.make-first {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .badge {
@@ -55,19 +83,6 @@
   &.good {
     color: var(--good);
   }
-}
-
-.saved-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-}
-
-.masked {
-  color: var(--faint);
-  letter-spacing: 0.1em;
 }
 
 .console {
@@ -113,4 +128,23 @@
 
 .forget {
   justify-self: start;
+}
+
+.panel-head > button {
+  flex: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 480px) {
+  .key {
+    padding-inline: 0.9rem;
+  }
+
+  .key .button-row {
+    gap: 0;
+
+    button {
+      padding-inline: 0.8rem;
+    }
+  }
 }
