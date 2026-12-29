@@ -32,7 +32,7 @@ export class HostsPage {
   protected readonly targets = signal<Target[]>([]);
   protected readonly challenge = signal<Challenge | null>(null);
   protected readonly error = signal<string | null>(null);
-  protected readonly message = signal<string | null>(null);
+  protected readonly message = signal<{ text: string; found: boolean } | null>(null);
   protected readonly busy = signal(false);
   protected host = '';
   protected method: VerificationMethod = 'DNS';
@@ -74,8 +74,11 @@ export class HostsPage {
         this.busy.set(false);
         this.message.set(
           updated.status === 'VERIFIED'
-            ? `${updated.host} is verified. You can now test it.`
-            : `The proof for ${updated.host} wasn't found yet. DNS changes can take a few minutes to appear.`,
+            ? { found: true, text: `${updated.host} is verified. You can now test it.` }
+            : {
+                found: false,
+                text: `The proof for ${updated.host} isn’t there yet. If you’ve just added it, wait a few minutes and check again.`,
+              },
         );
         if (updated.status === 'VERIFIED') {
           this.challenge.set(null);
@@ -90,7 +93,9 @@ export class HostsPage {
   }
 
   remove(target: Target): void {
-    if (!confirm(`Remove ${target.host}? Plans that call it won't run until you verify it again.`)) {
+    if (
+      !confirm(`Remove ${target.host}? Plans that call it won't run until you verify it again.`)
+    ) {
       return;
     }
     this.api.removeTarget(target.id).subscribe({
@@ -101,6 +106,6 @@ export class HostsPage {
 
   copy(text: string): void {
     navigator.clipboard?.writeText(text);
-    this.message.set('Copied.');
+    this.message.set({ found: true, text: 'Copied.' });
   }
 }

@@ -12,8 +12,10 @@
   @if (error()) {
     <div class="notice bad" role="alert"><app-icon name="alert" /><p>{{ error() }}</p></div>
   }
-  @if (message()) {
-    <div class="notice good" role="status"><app-icon name="check" /><p>{{ message() }}</p></div>
+  @if (message(); as m) {
+    <div class="notice" [class.good]="m.found" [class.warn]="!m.found" role="status">
+      <app-icon [name]="m.found ? 'check' : 'clock'" /><p>{{ m.text }}</p>
+    </div>
   }
 
   <section class="panel">
