@@ -102,6 +102,7 @@ test('verify a host, draft a plan with AI, run it and read the report', async ({
   await expect(page.getByText('AI requests left today')).toBeVisible();
   await page.getByLabel('Or paste the spec').fill('openapi: 3.0.3\npaths: {}');
   await page.getByRole('button', { name: 'Draft the plan' }).click();
+  await expect(page.getByText('Draft ready.')).toBeInViewport();
   await expect(page.getByText('Prove you own shop.example.com')).toBeVisible();
   await expect(page.getByLabel('Plan JSON')).toHaveValue(/Drafted shop test/);
   await page.getByRole('button', { name: 'Save plan' }).click();

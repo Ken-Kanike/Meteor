@@ -1,5 +1,13 @@
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -54,6 +62,8 @@ const STARTER = `{
 export class PlansPage {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  private readonly ready = viewChild<ElementRef<HTMLElement>>('ready');
 
   protected readonly vault = inject(KeyVault);
   protected readonly plans = signal<PlanSummary[]>([]);
@@ -127,6 +137,11 @@ export class PlansPage {
             this.planJson.set(JSON.stringify(JSON.parse(d.plan), null, 2));
             this.busy.set(false);
             this.refreshAi();
+            // The draft opens below the button, often off screen.
+            afterNextRender(
+              () => this.ready()?.nativeElement.scrollIntoView({ block: 'center', behavior: 'smooth' }),
+              { injector: this.injector },
+            );
           },
           error: (e) => this.fail(e),
         }),

@@ -55,7 +55,7 @@
                 <app-icon name="sparkles" /> {{ busy() ? 'Drafting…' : 'Draft the plan' }}
               </button>
               @if (draft(); as d) {
-                <div class="notice good notes">
+                <div class="notice good notes" #ready>
                   <app-icon name="check" />
                   <div>
                     <p><strong>Draft ready.</strong> Review it below, then save.</p>
