@@ -27,7 +27,7 @@ public class AiController {
 
     @GetMapping("/status")
     public Status status(@AuthenticationPrincipal MeteorPrincipal me) {
-        return new Status(ai.available(), allowance.remaining(me.userId()), ai.states());
+        return new Status(ai.available(me.userId()), allowance.remaining(me.userId()), ai.states(me.userId()));
     }
 
     /**
@@ -46,9 +46,9 @@ public class AiController {
     /**
      * Whether AI features work right now.
      *
-     * @param available whether any provider is set up
+     * @param available whether the caller saved a key for at least one provider
      * @param remainingToday the caller's AI requests left today
-     * @param providers each provider's circuit state
+     * @param providers each provider's state for the caller: NO_KEY, or its circuit state
      */
     public record Status(boolean available, int remainingToday, java.util.Map<String, String> providers) {
     }

@@ -141,12 +141,12 @@ public class ReportService {
 
     private AiReport write(UUID userId, Run run, RunFacts facts, String factsJson, String hash) {
         Instant now = Instant.now(clock);
-        if (ai.available()) {
+        if (ai.available(userId)) {
             try {
                 String prompt = "Facts:\n" + factsJson;
                 for (int attempt = 0; attempt < 2; attempt++) {
                     allowance.take(userId);
-                    AiGateway.AiAnswer answer = ai.ask(SYSTEM, prompt, false);
+                    AiGateway.AiAnswer answer = ai.ask(userId, SYSTEM, prompt, false);
                     List<String> unknown = NumberCheck.unknownNumbers(answer.text(), facts.numbers());
                     if (unknown.isEmpty()) {
                         return new AiReport(run.getId(), null, AiReport.Kind.RUN_REPORT, answer.model(), hash,

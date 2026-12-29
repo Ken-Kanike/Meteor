@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
+import io.github.kenkanike.meteor.api.TestSecrets;
 import io.github.kenkanike.meteor.api.TestcontainersConfiguration;
+import io.github.kenkanike.meteor.api.settings.AiKeyService;
 import io.github.kenkanike.meteor.api.ai.FakeAiServer;
 import io.github.kenkanike.meteor.api.metric.MetricService;
 import io.github.kenkanike.meteor.api.plan.PlanService;
@@ -58,9 +60,8 @@ class RunReportTest {
 
     @DynamicPropertySource
     static void ai(DynamicPropertyRegistry registry) {
-        registry.add("meteor.ai.gemini.api-key", () -> "test-key");
+        registry.add("meteor.secrets.key", TestSecrets::randomKey);
         registry.add("meteor.ai.gemini.base-url", () -> AI.baseUrl("gemini"));
-        registry.add("meteor.ai.groq.api-key", () -> "");
     }
 
     @AfterAll
@@ -90,6 +91,9 @@ class RunReportTest {
     UserService users;
 
     @Autowired
+    AiKeyService aiKeys;
+
+    @Autowired
     MetricService metrics;
 
     private final AtomicReference<String> published = new AtomicReference<>("");
@@ -105,6 +109,7 @@ class RunReportTest {
 
     private Finished finishedRun(long seed) {
         UUID user = users.signIn("user_" + seed, "rep" + seed, null).getId();
+        aiKeys.save(user, "gemini", TestSecrets.API_KEY);
         TargetService.NewChallenge challenge = targets.start(user, "report.example.com", VerificationMethod.DNS);
         published.set(challenge.challenge());
         targets.verify(user, challenge.target().getId());

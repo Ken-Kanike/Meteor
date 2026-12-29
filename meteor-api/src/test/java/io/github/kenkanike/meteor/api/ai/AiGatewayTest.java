@@ -4,14 +4,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class AiGatewayTest {
 
+    private static final UUID USER = UUID.randomUUID();
+
     private FakeAiServer fake;
+    private final Map<UUID, Map<String, String>> saved = new HashMap<>();
 
     @BeforeEach
     void start() throws Exception {
@@ -24,63 +30,99 @@ class AiGatewayTest {
     }
 
     private AiGateway gateway(boolean gemini, boolean groq) {
+        Map<String, String> keys = new HashMap<>();
+        if (gemini) {
+            keys.put("gemini", "gemini-key-of-this-user");
+        }
+        if (groq) {
+            keys.put("groq", "groq-key-of-this-user");
+        }
+        saved.put(USER, keys);
         AiProperties properties = new AiProperties(
-                new AiProperties.Provider(gemini ? "test-key" : "", "gemini-test", fake.baseUrl("gemini")),
-                new AiProperties.Provider(groq ? "test-key" : "", "groq-test", fake.baseUrl("groq")),
+                new AiProperties.Provider("gemini-test", fake.baseUrl("gemini")),
+                new AiProperties.Provider("groq-test", fake.baseUrl("groq")),
                 Duration.ofSeconds(5), 20);
-        return new AiGateway(new AiConfig().aiProviders(properties));
+        return new AiGateway(new AiConfig().aiProviders(properties),
+                user -> saved.getOrDefault(user, Map.of()), Duration.ofSeconds(5));
     }
 
     @Test
-    void usesGeminiFirst() {
+    void usesGeminiFirstWithThePersonsOwnKey() {
         fake.reply("gemini", "{\"ok\":true}");
 
-        AiGateway.AiAnswer answer = gateway(true, true).ask("system", "user", true);
+        AiGateway.AiAnswer answer = gateway(true, true).ask(USER, "system", "user", true);
 
         assertThat(answer.text()).isEqualTo("{\"ok\":true}");
         assertThat(answer.provider()).isEqualTo("gemini");
         assertThat(fake.paths).containsExactly("/gemini/v1/chat/completions");
         assertThat(fake.prompts.get(0)).contains("json_object").contains("gemini-test");
+        assertThat(fake.authorizations).containsExactly("Bearer gemini-key-of-this-user");
     }
 
     @Test
     void fallsBackToGroqWhenGeminiFails() {
         fake.reply("groq", "hello");
 
-        AiGateway.AiAnswer answer = gateway(true, true).ask("system", "user", false);
+        AiGateway.AiAnswer answer = gateway(true, true).ask(USER, "system", "user", false);
 
         assertThat(answer.provider()).isEqualTo("groq");
         assertThat(answer.model()).isEqualTo("groq-test");
     }
 
     @Test
-    void leavesOutProvidersWithoutKeysAndSaysWhenAiIsOff() {
-        assertThat(gateway(false, true).available()).isTrue();
-        AiGateway off = gateway(false, false);
+    void usesOnlyProvidersThePersonHasAKeyFor() {
+        fake.reply("groq", "hello");
+        AiGateway gateway = gateway(false, true);
 
-        assertThat(off.available()).isFalse();
-        assertThatThrownBy(() -> off.ask("s", "u", false)).isInstanceOf(AiUnavailableException.class);
+        assertThat(gateway.available(USER)).isTrue();
+        assertThat(gateway.ask(USER, "s", "u", false).provider()).isEqualTo("groq");
+        assertThat(fake.paths).noneMatch(p -> p.startsWith("/gemini"));
+        assertThat(gateway.states(USER)).containsEntry("gemini", "NO_KEY").containsEntry("groq", "CLOSED");
     }
 
     @Test
-    void skipsAProviderWhoseCircuitIsOpen() {
+    void withoutKeysAiIsOffForThatPerson() {
+        AiGateway off = gateway(false, false);
+
+        assertThat(off.available(USER)).isFalse();
+        assertThatThrownBy(() -> off.ask(USER, "s", "u", false))
+                .isInstanceOf(AiUnavailableException.class)
+                .hasMessageContaining("Settings");
+        assertThat(fake.paths).isEmpty();
+    }
+
+    @Test
+    void skipsAProviderWhoseCircuitIsOpenForThatPersonOnly() {
         AiGateway gateway = gateway(true, true);
         for (int i = 0; i < 3; i++) {
             fake.reply("groq", "ok");
-            gateway.ask("s", "u", false);
+            gateway.ask(USER, "s", "u", false);
         }
         int geminiCalls = (int) fake.paths.stream().filter(p -> p.startsWith("/gemini")).count();
         fake.reply("groq", "ok");
 
-        gateway.ask("s", "u", false);
+        gateway.ask(USER, "s", "u", false);
 
-        assertThat(gateway.states()).containsEntry("gemini", "OPEN");
+        assertThat(gateway.states(USER)).containsEntry("gemini", "OPEN");
         assertThat(fake.paths.stream().filter(p -> p.startsWith("/gemini")).count()).isEqualTo(geminiCalls);
+
+        UUID other = UUID.randomUUID();
+        saved.put(other, Map.of("gemini", "gemini-key-of-another-user"));
+        assertThat(gateway.states(other)).containsEntry("gemini", "CLOSED");
+    }
+
+    @Test
+    void checksAKeyWithOneSmallRequest() {
+        AiGateway gateway = gateway(false, false);
+        fake.reply("gemini", "OK");
+
+        assertThat(gateway.check("gemini", "key-to-try-0123456789")).isEmpty();
+        assertThat(gateway.check("gemini", "key-to-try-0123456789")).isPresent();
     }
 
     @Test
     void reportsWhenEveryProviderFails() {
-        assertThatThrownBy(() -> gateway(true, true).ask("s", "u", false))
+        assertThatThrownBy(() -> gateway(true, true).ask(USER, "s", "u", false))
                 .isInstanceOf(AiUnavailableException.class)
                 .hasMessageContaining("could not answer");
         assertThat(fake.paths).hasSize(2);

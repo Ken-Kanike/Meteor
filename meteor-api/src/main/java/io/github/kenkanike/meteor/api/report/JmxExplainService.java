@@ -77,10 +77,10 @@ public class JmxExplainService {
 
     private AiReport write(UUID userId, UUID planId, String facts, JmxReport report, String hash) {
         Instant now = Instant.now(clock);
-        if (ai.available()) {
+        if (ai.available(userId)) {
             try {
                 allowance.take(userId);
-                AiGateway.AiAnswer answer = ai.ask(SYSTEM, facts, false);
+                AiGateway.AiAnswer answer = ai.ask(userId, SYSTEM, facts, false);
                 return new AiReport(null, planId, AiReport.Kind.JMX_EXPLANATION, answer.model(), hash, facts,
                         answer.text(), now);
             } catch (AiUnavailableException | AiLimitException e) {

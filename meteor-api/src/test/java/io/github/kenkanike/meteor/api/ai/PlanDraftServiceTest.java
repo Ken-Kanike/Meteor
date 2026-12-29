@@ -42,10 +42,11 @@ class PlanDraftServiceTest {
     void start() throws Exception {
         fake = new FakeAiServer();
         AiProperties properties = new AiProperties(
-                new AiProperties.Provider("test-key", "gemini-test", fake.baseUrl("gemini")),
-                new AiProperties.Provider("", "groq-test", fake.baseUrl("groq")), Duration.ofSeconds(5), 20);
-        drafts = new PlanDraftService(new AiGateway(new AiConfig().aiProviders(properties)),
-                new AiAllowance(properties, 200, java.time.Clock.systemUTC()));
+                new AiProperties.Provider("gemini-test", fake.baseUrl("gemini")),
+                new AiProperties.Provider("groq-test", fake.baseUrl("groq")), Duration.ofSeconds(5), 20);
+        AiKeySource keys = user -> java.util.Map.of("gemini", "test-key");
+        drafts = new PlanDraftService(new AiGateway(new AiConfig().aiProviders(properties), keys, Duration.ofSeconds(5)),
+                new AiAllowance(properties, java.time.Clock.systemUTC()));
     }
 
     @AfterEach

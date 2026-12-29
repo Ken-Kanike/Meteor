@@ -19,7 +19,7 @@ class AiAllowanceTest {
     @Test
     void limitsEachUserPerDayAndResetsAtMidnightUtc() {
         MutableClock clock = new MutableClock(Instant.parse("2027-01-10T23:59:00Z"));
-        AiAllowance allowance = new AiAllowance(perUser(2), 100, clock);
+        AiAllowance allowance = new AiAllowance(perUser(2), clock);
         UUID user = UUID.randomUUID();
 
         allowance.take(user);
@@ -31,19 +31,6 @@ class AiAllowanceTest {
         clock.now = Instant.parse("2027-01-11T00:00:01Z");
         allowance.take(user);
         assertThat(allowance.remaining(user)).isEqualTo(1);
-    }
-
-    @Test
-    void capsTheWholeServerToo() {
-        AiAllowance allowance = new AiAllowance(perUser(5), 3, new MutableClock(Instant.parse("2027-01-10T10:00:00Z")));
-
-        allowance.take(UUID.randomUUID());
-        allowance.take(UUID.randomUUID());
-        allowance.take(UUID.randomUUID());
-
-        UUID fourth = UUID.randomUUID();
-        assertThatThrownBy(() -> allowance.take(fourth)).hasMessageContaining("this server");
-        assertThat(allowance.remaining(fourth)).isEqualTo(5);
     }
 
     static final class MutableClock extends Clock {

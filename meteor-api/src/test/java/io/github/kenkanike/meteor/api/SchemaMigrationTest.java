@@ -22,7 +22,7 @@ class SchemaMigrationTest {
                 "select table_name from information_schema.tables where table_schema = 'public'", String.class);
 
         assertThat(tables).contains("app_user", "runner", "target", "test_plan", "run", "run_manifest",
-                "run_metric", "run_error", "ai_report", "audit_event");
+                "run_metric", "run_error", "ai_report", "audit_event", "user_ai_key");
     }
 
     @Test

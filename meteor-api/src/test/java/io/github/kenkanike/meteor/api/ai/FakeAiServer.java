@@ -25,6 +25,7 @@ public final class FakeAiServer implements AutoCloseable {
     private final Map<String, ConcurrentLinkedQueue<String>> replies = new ConcurrentHashMap<>();
     public final List<String> prompts = new CopyOnWriteArrayList<>();
     public final List<String> paths = new CopyOnWriteArrayList<>();
+    public final List<String> authorizations = new CopyOnWriteArrayList<>();
 
     public FakeAiServer() throws IOException {
         server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -43,6 +44,7 @@ public final class FakeAiServer implements AutoCloseable {
     private void handle(HttpExchange exchange) throws IOException {
         String path = exchange.getRequestURI().getPath();
         paths.add(path);
+        authorizations.add(String.valueOf(exchange.getRequestHeaders().getFirst("Authorization")));
         prompts.add(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
         String provider = path.split("/")[1];
         String content = replies.getOrDefault(provider, new ConcurrentLinkedQueue<>()).poll();

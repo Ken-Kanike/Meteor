@@ -71,11 +71,11 @@ public class PlanDraftService {
         for (int attempt = 0; attempt < 2; attempt++) {
             String prompt = feedback == null ? user
                     : user + "\nYour previous answer was rejected: " + feedback + "\nReturn a corrected JSON object.";
-            if (!ai.available()) {
-                throw new AiUnavailableException("AI features are off on this server");
+            if (!ai.available(userId)) {
+                throw new AiUnavailableException("add your own Gemini or Groq API key in Settings to draft plans with AI");
             }
             allowance.take(userId);
-            AiGateway.AiAnswer answer = ai.ask(SYSTEM, prompt, true);
+            AiGateway.AiAnswer answer = ai.ask(userId, SYSTEM, prompt, true);
             try {
                 MeteorPlan plan = withLoad(PlanJson.read(stripFences(answer.text())), load);
                 checkUrls(plan, baseUrl);
