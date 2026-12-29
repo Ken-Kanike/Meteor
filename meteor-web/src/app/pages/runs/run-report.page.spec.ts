@@ -21,7 +21,7 @@ describe('RunReportPage', () => {
       criteria: [{ metric: 'P95_MS', max: 800, actual: 210, passed: true }],
     };
     http.expectOne((r) => r.method === 'POST' && r.url === '/api/v1/runs/r1/report').flush({
-      id: 'rep', model: 'gemini-2.5-flash', createdAt: '2027-01-10T10:00:00Z', facts: JSON.stringify(facts),
+      id: 'rep', model: 'gemini-3.8-flash', createdAt: '2027-01-10T10:00:00Z', facts: JSON.stringify(facts),
       markdown: '## Summary\n\nHeld up well.<script>alert(1)</script><img src=x onerror=alert(1)>',
     });
     fixture.detectChanges();

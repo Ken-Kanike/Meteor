@@ -55,6 +55,8 @@
         </p>
         @if (plain()) {
           @if (vault.ready()) {
+            <div class="notice warn below" role="status"><app-icon name="alert" /><p>AI didn’t answer, so Meteor wrote this report itself.
+              <a routerLink="/settings">Test your key in Settings</a> to see why, or try again.</p></div>
             <button mat-stroked-button type="button" (click)="write()" [disabled]="writing()"><app-icon name="sparkles" /> Write it again with AI</button>
           } @else {
             <app-key-unlock (unlocked)="write()" />

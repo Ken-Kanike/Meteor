@@ -46,7 +46,7 @@ import { Icon } from './icon';
       <div class="notice info">
         <app-icon name="key" />
         <p>
-          Add your own free Gemini or Groq key in <a routerLink="/settings">Settings</a> to use AI.
+          To use AI, add your own free Gemini or Groq key in <a routerLink="/settings">Settings</a>.
           It stays in this browser and is sent only with your AI requests.
         </p>
       </div>
