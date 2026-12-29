@@ -2,7 +2,6 @@ import { Component, inject, input, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -10,10 +9,11 @@ import { ApiService } from '../../core/api.service';
 import { problemText } from '../../core/errors';
 import { Inspection, PlanView, Report, Runner } from '../../core/models';
 import { MarkdownPipe } from '../../shared/markdown.pipe';
+import { Icon } from '../../shared/icon';
 
 @Component({
   selector: 'app-plan-detail',
-  imports: [FormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, MarkdownPipe],
+  imports: [FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MarkdownPipe, Icon],
   templateUrl: './plan-detail.page.html',
   styleUrl: './plans.page.scss',
 })
@@ -48,8 +48,20 @@ export class PlanDetailPage implements OnInit {
     this.api.runners().subscribe((r) => this.runners.set(r.filter((x) => x.active)));
   }
 
-  exportUrl(): string {
-    return this.api.exportUrl(this.id());
+  /** Downloads the plan as a .jmx file; the request needs the sign-in token, so it can't be a plain link. */
+  download(): void {
+    const name = (this.plan()?.name ?? 'plan').replace(/[^A-Za-z0-9._-]+/g, '-');
+    this.api.exportJmx(this.id()).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${name}.jmx`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      },
+      error: (e) => this.fail(e),
+    });
   }
 
   save(): void {

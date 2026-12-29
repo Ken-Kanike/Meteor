@@ -1,0 +1,103 @@
+.keys {
+  display: grid;
+  gap: 1rem;
+}
+
+.key {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.key-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.key-title {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+
+  h3 {
+    font-size: 1rem;
+  }
+
+  p {
+    margin: 0.15rem 0 0;
+  }
+}
+
+.key-icon {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: var(--surface-3);
+  color: var(--muted);
+
+  &.good {
+    background: var(--good-soft);
+    color: var(--good);
+  }
+}
+
+.saved-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.masked {
+  color: var(--faint);
+  letter-spacing: 0.1em;
+}
+
+.form-buttons {
+  padding-top: 0.2rem;
+}
+
+.console {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: -0.4rem;
+  width: fit-content;
+}
+
+.danger {
+  color: var(--bad) !important;
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.avatar-lg {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+}

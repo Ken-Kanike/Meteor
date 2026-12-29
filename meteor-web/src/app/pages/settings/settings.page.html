@@ -1,0 +1,119 @@
+<div class="page">
+  <header class="page-header">
+    <div>
+      <h1 class="page-title">Settings</h1>
+      <p class="page-lead">Your account and the AI keys Meteor uses for your plan drafts, file explanations and reports.</p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="notice bad" role="alert"><app-icon name="alert" /><p>{{ error() }}</p></div>
+  }
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>AI keys</h2>
+        <p>Requests use your own key, so they count against your provider’s free quota, not anyone else’s.</p>
+      </div>
+    </div>
+    <div class="panel-body keys">
+      @if (!storageReady()) {
+        <div class="notice warn" role="alert">
+          <app-icon name="alert" />
+          <p>This server can’t store keys yet. Its operator needs to set <code>METEOR_SECRETS_KEY</code>.</p>
+        </div>
+      }
+
+      @for (p of providers; track p.name) {
+        <article class="key" [attr.aria-label]="p.title + ' key'">
+          <div class="key-head">
+            <div class="key-title">
+              <span class="key-icon"><app-icon name="key" /></span>
+              <div>
+                <h3>{{ p.title }}</h3>
+                <p class="muted small">{{ p.blurb }}</p>
+              </div>
+            </div>
+            @if (!loading()) {
+              @if (saved(p.name)) {
+                <span class="badge good"><app-icon name="check" [size]="14" /> Saved
+                  @if (status()[p.name].updatedAt; as at) { · {{ at | date: 'mediumDate' }} }</span>
+              } @else {
+                <span class="badge">Not set</span>
+              }
+            }
+          </div>
+
+          @if (saved(p.name) && editing() !== p.name) {
+            <div class="saved-row">
+              <span class="masked mono" aria-label="Saved key, hidden">••••••••••••••••••••</span>
+              <div class="button-row">
+                <button mat-stroked-button type="button" (click)="check(p)" [disabled]="busy() === p.name">Test key</button>
+                <button mat-stroked-button type="button" (click)="editing.set(p.name)">Replace</button>
+                <button mat-button type="button" class="danger" (click)="remove(p)" [disabled]="busy() === p.name">Remove</button>
+              </div>
+            </div>
+          } @else {
+            <form class="form-row" (ngSubmit)="save(p)" autocomplete="off">
+              <mat-form-field appearance="outline" class="grow" subscriptSizing="dynamic">
+                <mat-label>{{ p.title }} API key</mat-label>
+                <input matInput type="password" [name]="p.name + 'Key'" [(ngModel)]="draft[p.name]"
+                  [placeholder]="p.prefix" autocomplete="off" spellcheck="false" />
+              </mat-form-field>
+              <div class="button-row form-buttons">
+                <button mat-flat-button type="submit" [disabled]="busy() === p.name || !draft[p.name].trim() || !storageReady()">
+                  {{ busy() === p.name ? 'Saving…' : 'Save key' }}
+                </button>
+                @if (editing() === p.name) {
+                  <button mat-button type="button" (click)="cancel(p)">Cancel</button>
+                }
+              </div>
+            </form>
+            <a class="small console" [href]="p.console" target="_blank" rel="noopener noreferrer">
+              {{ p.consoleLabel }} <app-icon name="external" [size]="13" />
+            </a>
+          }
+
+          @if (message(); as m) {
+            @if (m.provider === p.name) {
+              <div class="notice" [class.good]="m.tone === 'good'" [class.bad]="m.tone === 'bad'" role="status">
+                <p>{{ m.text }}</p>
+              </div>
+            }
+          }
+        </article>
+      }
+
+      <div class="notice info">
+        <app-icon name="shield" />
+        <p>Keys are encrypted with AES-256-GCM before they’re stored and are never sent back to your browser.
+          Meteor only shows whether a key is saved. Remove a key here, or revoke it in the provider’s console,
+          at any time.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div>
+        <h2>Account</h2>
+        <p>Sign-in is handled by Clerk. Change your email, password or linked Google account there.</p>
+      </div>
+      <button mat-stroked-button type="button" (click)="auth.openAccount()"><app-icon name="user" /> Manage account</button>
+    </div>
+    @if (auth.person(); as me) {
+      <div class="panel-body account">
+        @if (me.imageUrl) {
+          <img [src]="me.imageUrl" alt="" class="avatar-lg" />
+        }
+        <div>
+          <strong>{{ me.name }}</strong>
+          @if (me.email) {
+            <div class="muted">{{ me.email }}</div>
+          }
+        </div>
+      </div>
+    }
+  </section>
+</div>

@@ -75,7 +75,26 @@ export interface Draft {
 export interface AiStatus {
   available: boolean;
   remainingToday: number;
+  /** NO_KEY when the person saved no key for that provider, otherwise its circuit state. */
   providers: Record<string, string>;
+}
+
+export type AiProviderName = 'gemini' | 'groq';
+
+export interface AiKeyStatus {
+  provider: AiProviderName;
+  saved: boolean;
+  updatedAt: string | null;
+}
+
+export interface AiKeys {
+  storageReady: boolean;
+  keys: AiKeyStatus[];
+}
+
+export interface KeyCheck {
+  ok: boolean;
+  reason: string | null;
 }
 
 export interface Runner {

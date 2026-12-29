@@ -2,11 +2,15 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  AiKeyStatus,
+  AiKeys,
+  AiProviderName,
   AiStatus,
   Challenge,
   Draft,
   DraftRequest,
   ImportView,
+  KeyCheck,
   Inspection,
   Me,
   PairedRunner,
@@ -21,8 +25,8 @@ import {
 } from './models';
 
 /**
- * Calls the Meteor api. Every path is relative, so the browser sends the session cookie and Angular adds the
- * XSRF header on writes; in production the web host forwards /api to the api.
+ * Calls the Meteor api. Every path is relative; the auth interceptor adds the Clerk session token, and in
+ * production the web host forwards /api to the api.
  */
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -31,10 +35,6 @@ export class ApiService {
 
   me(): Observable<Me> {
     return this.http.get<Me>(`${this.base}/me`);
-  }
-
-  logout(): Observable<void> {
-    return this.http.post<void>(`${this.base}/logout`, {});
   }
 
   targets(): Observable<Target[]> {
@@ -88,8 +88,8 @@ export class ApiService {
     return this.http.get<Inspection>(`${this.base}/plans/${id}/inspection`);
   }
 
-  exportUrl(id: string): string {
-    return `${this.base}/plans/${id}/export.jmx`;
+  exportJmx(id: string): Observable<Blob> {
+    return this.http.get(`${this.base}/plans/${id}/export.jmx`, { responseType: 'blob' });
   }
 
   explain(planId: string): Observable<Report> {
@@ -146,5 +146,21 @@ export class ApiService {
 
   writeReport(id: string): Observable<Report> {
     return this.http.post<Report>(`${this.base}/runs/${id}/report`, {});
+  }
+
+  aiKeys(): Observable<AiKeys> {
+    return this.http.get<AiKeys>(`${this.base}/settings/ai-keys`);
+  }
+
+  saveAiKey(provider: AiProviderName, apiKey: string): Observable<AiKeyStatus> {
+    return this.http.put<AiKeyStatus>(`${this.base}/settings/ai-keys/${provider}`, { apiKey });
+  }
+
+  removeAiKey(provider: AiProviderName): Observable<void> {
+    return this.http.delete<void>(`${this.base}/settings/ai-keys/${provider}`);
+  }
+
+  checkAiKey(provider: AiProviderName): Observable<KeyCheck> {
+    return this.http.post<KeyCheck>(`${this.base}/settings/ai-keys/${provider}/check`, {});
   }
 }
