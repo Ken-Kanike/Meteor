@@ -224,14 +224,11 @@ def main():
     stopped = finish(me, run["id"], 40)
     print("ok  Stop ends a five-minute run early:", stopped["stopReason"])
 
-    folder = tempfile.mkdtemp()
-    os.chmod(folder, 0o755)
-    with open(os.path.join(folder, "plan.json"), "w", encoding="utf-8") as file:
-        json.dump(plan("Offline", 3, 0, 5), file)
-    offline = compose("--profile", "runner", "run", "--rm", "--no-deps", "-T", "-v", f"{folder}:/plans:ro", "runner",
-                      "run", "--plan=/plans/plan.json", "--confirm-ownership", check=False, capture_output=True, text=True)
-    assert offline.returncode == 0 and "List" in offline.stdout, offline.stdout + offline.stderr
-    print("ok  the runner image runs a plan offline")
+    offline = subprocess.run(["docker", "run", "--rm", "--network", "host", "-v", f"{os.getcwd()}/docs/examples:/work",
+                              "meteor-runner", "run", "--plan=/work/demo-shop.json", "--confirm-ownership"],
+                             capture_output=True, text=True)
+    assert offline.returncode == 0 and "List products" in offline.stdout, offline.stdout + offline.stderr
+    print("ok  the README's offline example works")
 
     me.call("DELETE", f"/api/v1/runners/{http_runner['runner']['id']}")
     wait_for("the revoked runner to stop", lambda: "pair the runner again" in logs("runner-http"), 60)
