@@ -1,8 +1,27 @@
 import { Routes } from '@angular/router';
-import { signedIn } from './core/auth.guard';
+import { signedIn, signedOut } from './core/auth.guard';
 
 export const routes: Routes = [
-  { path: '', loadComponent: () => import('./pages/home/home.page').then((m) => m.HomePage), title: 'Meteor' },
+  {
+    path: '',
+    canActivate: [signedOut],
+    loadComponent: () => import('./pages/home/home.page').then((m) => m.HomePage),
+    title: 'Meteor · AI load tests for Apache JMeter',
+  },
+  {
+    path: 'sign-in',
+    canActivate: [signedOut],
+    loadComponent: () => import('./pages/sign-in/sign-in.page').then((m) => m.SignInPage),
+    data: { mode: 'sign-in' },
+    title: 'Sign in · Meteor',
+  },
+  {
+    path: 'sign-up',
+    canActivate: [signedOut],
+    loadComponent: () => import('./pages/sign-in/sign-in.page').then((m) => m.SignInPage),
+    data: { mode: 'sign-up' },
+    title: 'Create your account · Meteor',
+  },
   {
     path: 'dashboard',
     canActivate: [signedIn],
@@ -44,6 +63,12 @@ export const routes: Routes = [
     canActivate: [signedIn],
     loadComponent: () => import('./pages/runs/run-report.page').then((m) => m.RunReportPage),
     title: 'Report · Meteor',
+  },
+  {
+    path: 'settings',
+    canActivate: [signedIn],
+    loadComponent: () => import('./pages/settings/settings.page').then((m) => m.SettingsPage),
+    title: 'Settings · Meteor',
   },
   { path: '**', redirectTo: '' },
 ];

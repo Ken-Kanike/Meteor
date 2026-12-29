@@ -46,3 +46,7 @@ Thumbs.db
 # Playwright
 /test-results
 /playwright-report
+
+# Written at build time from CLERK_PUBLISHABLE_KEY
+/public/config.json
+/screenshots
