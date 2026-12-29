@@ -1,4 +1,5 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, effect, input, viewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnDestroy, effect, inject, input, viewChild } from '@angular/core';
+import { ThemeService } from '../core/theme.service';
 import {
   CategoryScale,
   Chart,
@@ -7,23 +8,26 @@ import {
   LineElement,
   LinearScale,
   PointElement,
+  Filler,
   Tooltip,
 } from 'chart.js';
 
-Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Tooltip, Legend);
+Chart.register(LineController, LineElement, PointElement, LinearScale, CategoryScale, Filler, Tooltip, Legend);
 
 /** One line on a chart. */
 export interface Series {
   label: string;
   values: number[];
   color: string;
+  /** Shade the area under the line. */
+  fill?: boolean;
 }
 
 /** A small Chart.js line chart that redraws when its data changes. */
 @Component({
   selector: 'app-line-chart',
   template: `<div class="wrap"><canvas #canvas [attr.aria-label]="title()" role="img"></canvas></div>`,
-  styles: `.wrap { position: relative; height: 16rem; }`,
+  styles: `.wrap { position: relative; height: 15rem; }`,
 })
 export class LineChart implements AfterViewInit, OnDestroy {
   readonly title = input.required<string>();
@@ -32,9 +36,17 @@ export class LineChart implements AfterViewInit, OnDestroy {
   readonly unit = input('');
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
+  private readonly theme = inject(ThemeService);
   private chart?: Chart;
 
   constructor() {
+    effect(() => {
+      this.theme.theme();
+      if (this.chart) {
+        this.chart.options = this.options();
+        this.chart.update('none');
+      }
+    });
     effect(() => {
       const labels = this.labels();
       const series = this.series();
@@ -48,21 +60,44 @@ export class LineChart implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    const unit = this.unit();
     this.chart = new Chart(this.canvas().nativeElement, {
       type: 'line',
       data: { labels: this.labels(), datasets: this.series().map((s) => this.dataset(s)) },
-      options: {
-        animation: false,
-        maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        scales: {
-          x: { title: { display: true, text: 'seconds' } },
-          y: { beginAtZero: true, title: { display: !!unit, text: unit } },
-        },
-        plugins: { legend: { position: 'bottom' } },
-      },
+      options: this.options(),
     });
+  }
+
+  /** Axis and text colours come from the page's theme tokens, so the chart follows light and dark mode. */
+  private options() {
+    const css = getComputedStyle(document.documentElement);
+    const muted = css.getPropertyValue('--faint').trim() || '#888';
+    const grid = css.getPropertyValue('--border').trim() || '#ddd';
+    const font = { family: css.getPropertyValue('--font').trim() || 'sans-serif', size: 12 };
+    const unit = this.unit();
+    return {
+      animation: false as const,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index' as const, intersect: false },
+      scales: {
+        x: {
+          title: { display: true, text: 'seconds', color: muted, font },
+          ticks: { color: muted, font, maxTicksLimit: 8 },
+          grid: { display: false },
+          border: { color: grid },
+        },
+        y: {
+          beginAtZero: true,
+          title: { display: !!unit, text: unit, color: muted, font },
+          ticks: { color: muted, font },
+          grid: { color: grid },
+          border: { display: false },
+        },
+      },
+      plugins: {
+        legend: { position: 'bottom' as const, labels: { color: muted, font, boxWidth: 10, boxHeight: 10, usePointStyle: true } },
+        tooltip: { titleFont: font, bodyFont: font, padding: 10, cornerRadius: 8 },
+      },
+    };
   }
 
   ngOnDestroy(): void {
@@ -70,6 +105,15 @@ export class LineChart implements AfterViewInit, OnDestroy {
   }
 
   private dataset(s: Series) {
-    return { label: s.label, data: s.values, borderColor: s.color, backgroundColor: s.color, pointRadius: 0, borderWidth: 2, tension: 0.2 };
+    return {
+      label: s.label,
+      data: s.values,
+      borderColor: s.color,
+      backgroundColor: s.color + '22',
+      fill: s.fill ?? false,
+      pointRadius: 0,
+      borderWidth: 2,
+      tension: 0.3,
+    };
   }
 }

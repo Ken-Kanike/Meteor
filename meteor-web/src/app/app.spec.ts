@@ -1,37 +1,52 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
+import { AuthService, Person } from './core/auth.service';
+
+class FakeAuth {
+  readonly signedIn = signal(false);
+  readonly person = signal<Person | null>(null);
+  readonly state = signal('signed-out');
+  ready = () => Promise.resolve(this.state());
+  openAccount = () => undefined;
+  signOut = () => Promise.resolve();
+}
 
 describe('App', () => {
+  let auth: FakeAuth;
+
   beforeEach(async () => {
+    auth = new FakeAuth();
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
     }).compileComponents();
   });
 
   it('offers sign-in when nobody is signed in', async () => {
     const fixture = TestBed.createComponent(App);
-    TestBed.inject(HttpTestingController).expectOne('/api/v1/me').flush(null, { status: 401, statusText: 'Unauthorized' });
     await fixture.whenStable();
     fixture.detectChanges();
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Meteor');
     expect(text).toContain('Sign in');
+    expect(text).toContain('Get started');
     expect(text).not.toContain('Dashboard');
   });
 
-  it('shows the navigation once signed in', async () => {
+  it('shows the navigation and who is signed in', async () => {
+    auth.signedIn.set(true);
+    auth.person.set({ id: 'user_1', name: 'Sam Lee', email: 'sam@example.com', imageUrl: null });
     const fixture = TestBed.createComponent(App);
-    TestBed.inject(HttpTestingController).expectOne('/api/v1/me').flush({ id: '1', login: 'sam', displayName: null });
     await fixture.whenStable();
     fixture.detectChanges();
 
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(text).toContain('Dashboard');
-    expect(text).toContain('sam');
+    expect(text).toContain('Settings');
+    expect(text).toContain('Sam Lee');
+    expect(text).toContain('sam@example.com');
   });
 });

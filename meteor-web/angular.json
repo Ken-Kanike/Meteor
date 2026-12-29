@@ -30,7 +30,9 @@
               }
             ],
             "styles": [
-              "src/styles.scss"
+              "node_modules/@fontsource-variable/inter/index.css",
+              "src/styles.scss",
+              "src/styles/shell.scss"
             ]
           },
           "configurations": {

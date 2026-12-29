@@ -1,25 +1,70 @@
-<mat-toolbar class="bar">
-  <a routerLink="/" class="brand">Meteor</a>
-  @if (auth.signedIn()) {
-    <nav>
-      <a mat-button routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
-      <a mat-button routerLink="/hosts" routerLinkActive="active">Hosts</a>
-      <a mat-button routerLink="/plans" routerLinkActive="active">Plans</a>
-      <a mat-button routerLink="/runs" routerLinkActive="active">Runs</a>
-    </nav>
-    <span class="spacer"></span>
-    <span class="who">{{ auth.me()?.login }}</span>
-    <button mat-button (click)="signOut()">Sign out</button>
-  } @else {
-    <span class="spacer"></span>
-    <button mat-button (click)="auth.signIn()">Sign in</button>
-  }
-</mat-toolbar>
-
-<main>
-  <router-outlet />
-</main>
-
-<footer>
-  Meteor is open source under the MIT License. It drives Apache JMeter, a project of the Apache Software Foundation.
-</footer>
+@if (auth.signedIn()) {
+  <div class="shell" [class.menu-open]="menuOpen()">
+    <aside class="sidebar" aria-label="Main">
+      <a class="brand" routerLink="/dashboard"><app-logo /><span>Meteor</span></a>
+      <nav class="nav">
+        @for (item of nav; track item.path) {
+          <a [routerLink]="item.path" routerLinkActive="active" class="nav-link">
+            <app-icon [name]="item.icon" />{{ item.label }}
+          </a>
+        }
+      </nav>
+      <div class="side-foot">
+        <button type="button" class="side-button" (click)="theme.toggle()">
+          <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" />
+          {{ theme.theme() === 'dark' ? 'Light mode' : 'Dark mode' }}
+        </button>
+        @if (auth.person(); as me) {
+          <div class="me">
+            @if (me.imageUrl) {
+              <img [src]="me.imageUrl" alt="" class="avatar" />
+            } @else {
+              <span class="avatar fallback">{{ me.name.charAt(0) }}</span>
+            }
+            <div class="me-text">
+              <strong>{{ me.name }}</strong>
+              @if (me.email && me.email !== me.name) {
+                <span>{{ me.email }}</span>
+              }
+            </div>
+          </div>
+          <div class="me-actions">
+            <button type="button" class="side-button" (click)="auth.openAccount()"><app-icon name="user" />Account</button>
+            <button type="button" class="side-button" (click)="signOut()"><app-icon name="logout" />Sign out</button>
+          </div>
+        }
+      </div>
+    </aside>
+    <div class="scrim" (click)="menuOpen.set(false)"></div>
+    <div class="main">
+      <header class="topbar">
+        <button type="button" class="icon-button" (click)="menuOpen.set(!menuOpen())" aria-label="Open the menu">
+          <app-icon name="menu" [size]="20" />
+        </button>
+        <a class="brand" routerLink="/dashboard"><app-logo /><span>Meteor</span></a>
+      </header>
+      <main class="content">
+        <router-outlet />
+      </main>
+    </div>
+  </div>
+} @else {
+  <div class="public">
+    <header class="public-bar">
+      <a class="brand" routerLink="/"><app-logo /><span>Meteor</span></a>
+      <div class="public-actions">
+        <button type="button" class="icon-button" (click)="theme.toggle()"
+          [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">
+          <app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" [size]="18" />
+        </button>
+        <a class="text-link" routerLink="/sign-in">Sign in</a>
+        <a class="cta" routerLink="/sign-up">Get started</a>
+      </div>
+    </header>
+    <router-outlet />
+    <footer class="public-foot">
+      <span>© {{ year }} Meteor · MIT License</span>
+      <span>Meteor drives Apache JMeter, a project of the Apache Software Foundation.</span>
+    </footer>
+  </div>
+}

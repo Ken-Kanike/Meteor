@@ -15,20 +15,27 @@ const TONE: Record<string, string> = {
 /** A small coloured label for a run or host status. */
 @Component({
   selector: 'app-status-chip',
-  template: `<span class="chip" [class]="tone()">{{ label() }}</span>`,
+  template: `<span [class]="tone()"><span class="dot"></span>{{ label() }}</span>`,
   styles: `
     .chip {
-      display: inline-block;
-      padding: 0.1rem 0.6rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.15rem 0.6rem;
       border-radius: 999px;
-      font: var(--mat-sys-label-medium);
-      background: var(--mat-sys-surface-container-high);
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+      background: var(--surface-3);
+      color: var(--muted);
     }
-    .good { background: #d7f5dd; color: #0b5d1e; }
-    .busy { background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
-    .wait { background: #fff1c7; color: #6b4e00; }
-    .bad { background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
-    .quiet { color: var(--mat-sys-on-surface-variant); }
+    .dot { width: 0.4rem; height: 0.4rem; border-radius: 50%; background: currentColor; }
+    .good { background: var(--good-soft); color: var(--good); }
+    .busy { background: var(--accent-soft); color: var(--accent-text); }
+    .busy .dot { animation: pulse 1.2s ease-in-out infinite; }
+    .wait { background: var(--warn-soft); color: var(--warn); }
+    .bad { background: var(--bad-soft); color: var(--bad); }
+    @keyframes pulse { 50% { opacity: 0.3; } }
   `,
 })
 export class StatusChip {
