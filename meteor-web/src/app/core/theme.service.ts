@@ -3,8 +3,8 @@ import { Injectable, computed, signal } from '@angular/core';
 export type Theme = 'light' | 'dark';
 
 /**
- * Light or dark for the signed-in app, following the system until the person picks one; their pick is kept in this
- * browser. Public pages are always dark, because they sit in front of the space scene.
+ * Black for the signed-in app until the person picks light; their pick is kept in this browser. Public pages are
+ * always dark, because they sit in front of the space scene.
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
@@ -41,9 +41,9 @@ export class ThemeService {
         return saved;
       }
     } catch {
-      // Fall through to the system setting.
+      // Fall through to the default.
     }
-    return window.matchMedia?.('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    return 'dark';
   }
 
   private apply(): void {
