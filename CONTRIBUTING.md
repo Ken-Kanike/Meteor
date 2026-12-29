@@ -4,13 +4,15 @@ Thanks for helping. This guide covers how to build, test and send a change.
 
 ## Build and test
 
-Requirements: Java 21. The Maven wrapper downloads Maven itself.
+Requirements: Java 21 and Docker, plus Node 22 for the web app. The Maven wrapper downloads Maven itself.
 
 ```bash
-./mvnw verify
+./mvnw verify                                       # every Java module, with PostgreSQL and Kafka in containers
+cd meteor-web && npm ci && npm test && npm run e2e  # the web app, in Chromium against a mocked api
+python3 ops/e2e/run.py                              # the real images together (Linux)
 ```
 
-`verify` compiles every module and runs all tests. A pull request must pass it, along with the CodeQL and secret-scan checks.
+`verify` compiles every Java module and runs its tests. A pull request must pass it, along with the CodeQL and secret-scan checks.
 
 ## Project layout
 
@@ -19,6 +21,10 @@ Requirements: Java 21. The Maven wrapper downloads Maven itself.
 | `meteor-core` | Plan model, JMeter conversion and safety rules shared by the api and the runner |
 | `meteor-runner` | Runs load tests on the user's machine and streams results |
 | `meteor-api` | Hosted control plane: accounts, ownership checks, plans, runs, live results and AI |
+| `meteor-web` | The Angular app |
+| `meteor-gateway` | Entry point for the local and Kubernetes stacks |
+| `meteor-demo-target` | Practice shop that slows down under load |
+| `ops/e2e` | End-to-end test of the real images |
 
 ## Commit messages
 

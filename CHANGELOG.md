@@ -5,58 +5,47 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-### Changed
+## [0.1.0] - 2026-12-29
 
-- Sign-in moves from GitHub OAuth to Clerk, with email and Google. The api checks Clerk session tokens as an
-  OAuth 2 resource server and keeps no session cookie, so writes no longer need CSRF tokens.
-- AI features use each person's own Gemini or Groq key instead of keys held by the server. `GEMINI_API_KEY`,
-  `GROQ_API_KEY` and `AI_DAILY_CALLS_TOTAL` are gone; the per-person daily guard now defaults to 50.
-- The web app has a new design built around Meteor's logo: a landing page in front of a 3D space scene, one bar of
-  navigation across the top, and matching light and dark themes for the signed-in app.
-- The signed-in app is black by default, with a light theme one press away. Colour is kept for results that passed,
-  need attention or failed.
-- The landing page explains Meteor with a chart visitors can drag, real examples of each step and a real screen.
-- AI requests use `gemini-3.8-flash` and `openai/gpt-oss-120b`, because Groq retired Llama 3.3 70B and Google closed
-  Gemini 2.5 to new users.
-- The landing page no longer waits for the sign-in service before it shows.
+The first release.
 
-### Fixed
+### Plans
 
-- A failed AI request says whether the key, its limit or the model is the problem, and a replaced key works at once.
-- A summary or report that AI didn't write says so.
-- A missing host proof no longer looks like a success.
-- Problems with a plan show beside the button that was pressed, and limits a run would break show before saving.
-- AI drafts that leave the load out, as the prompt asks, are accepted, and a rejected draft says which rule it broke.
-- Lists say they are loading instead of claiming to be empty while the server answers.
-- The still picture behind the landing page lines up with the 3D scene that replaces it.
-- The "waking the server" notice stays away when the server is only slow.
+- A JSON plan format with users, ramp-up, hold time, think times and pass rules.
+- AI drafts from an OpenAPI or Swagger file and a goal, checked against the plan rules before anyone sees them.
+- `.jmx` import with scripts and changing hosts flagged, plain-language explanations, and `.jmx` export.
 
-### Added
+### Runs
 
-- AI keys from OpenAI, Anthropic Claude, OpenRouter, Mistral and DeepSeek, beside Gemini and Groq, and a choice of
-  which one is tried first.
-- A live server status on the landing page, and a notice when the free server is waking up.
-- A Settings page where each person adds, tests, replaces and removes their own AI keys. Keys stay in their
-  browser, sealed with AES-256-GCM under a passphrase, and are sent only with their own AI requests; the server
-  never stores them.
-- CI saves screenshots of every screen in light and dark mode as a build artifact.
+- A runner for your own machine that embeds Apache JMeter 5.6.3, connected to the web app or offline from a terminal.
+- Live response times, throughput and errors, second by second.
+- Reports built from measured facts: the point where the service starts to struggle, error spikes and slow requests.
+- The runner waits for a server that is asleep, and stops when its token is revoked.
 
-## [0.1.0] - 2026-12-28
+### Safety
 
-### Added
+- Host ownership proofs by DNS record or file, valid for 30 days.
+- Ed25519-signed permission for each run, checked by the runner, with limits of 500 users and 30 minutes.
+- An automatic stop when more than half of the requests fail for 30 seconds.
 
-- Meteor plan format with JSON schema, conversion to JMeter test trees, and `.jmx` import, checks and export.
-- Headless runner with per-second metrics, auto-stop, offline runs and a connected mode that verifies
-  Ed25519-signed manifests and guards every request's host.
-- Api with GitHub sign-in, runner pairing, DNS and file ownership proofs, plans, a run queue, live results over
-  server-sent events, rate limits and scheduled clean-up.
-- Kafka transport for results in the local and Kubernetes stacks, Docker Compose stack and Spring Cloud Gateway.
-- AI plan drafting from OpenAPI specs, plain-language run reports with number checks, `.jmx` explanations,
-  secret redaction, daily allowances and circuit breakers, with Gemini first and Groq as fallback.
-- Angular web app with dashboard, host verification, plan builder, live charts and reports, tested with Vitest and
-  Playwright.
-- Micrometer metrics, Prometheus and Grafana, OpenTelemetry traces and JSON logs with request ids.
-- Helm chart with a kind smoke test, Trivy and ZAP scans, a Jenkinsfile, a demo target, and Render and Vercel
-  configuration for free hosting.
+### AI
 
+- Gemini, Groq, OpenRouter, Mistral, OpenAI, Anthropic Claude and DeepSeek, on each person's own key, with a choice
+  of which is tried first.
+- Keys stay in the person's browser, sealed with AES-256-GCM under a passphrase. The server never stores them.
+- Secrets are masked before any prompt, every number in a report is checked against the measured facts, and failures
+  say whether the key, its limit or the model is the problem.
+
+### Web app
+
+- Sign-in with email or Google through Clerk.
+- A landing page in front of a 3D space scene, and a black app with a light theme one press away.
+
+### Operations
+
+- Docker images, a Compose stack with Kafka, a Helm chart, and free hosting on Render, Neon and Vercel.
+- Metrics, traces, JSON logs and a Grafana dashboard.
+- Tests of every layer, including one that runs the real images together from proof to report.
+
+[Unreleased]: https://github.com/Ken-Kanike/Meteor/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/Ken-Kanike/Meteor/releases/tag/v0.1.0

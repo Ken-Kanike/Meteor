@@ -3,8 +3,11 @@
 #   cp .env.example .env      # then fill in CLERK_ISSUER
 #   docker compose up --build
 #
-# Open http://localhost:8000, the gateway, which sends api paths to the api and the rest to the web app. To start a runner, pair one in the web app, put its token in .env as
-# METEOR_RUNNER_TOKEN, then run: docker compose --profile runner up runner
+# Then start the web app from meteor-web (see the README) and open http://localhost:4200. The gateway on
+# http://localhost:8000 sends api paths to the api and the rest to METEOR_WEB_URI.
+#
+# To start a runner, pair one in the web app, put its token in .env as METEOR_RUNNER_TOKEN, then run:
+# docker compose --profile runner up runner
 #
 # Add the demo shop to test against with: docker compose --profile demo up (http://localhost:9000, spec at
 # /openapi.yaml). Add Prometheus and Grafana with: docker compose --profile observability up

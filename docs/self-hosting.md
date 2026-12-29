@@ -10,8 +10,8 @@
 This guide puts the database on Neon, sign-in on Clerk, the api on Render and the web app on Vercel, all on free
 plans. Do the steps in order: each one gives you a value that a later step needs.
 
-Nobody needs a shared AI key. Each person adds their own key, such as a free Gemini or Groq one, on Meteor's Settings page; it
-stays in their browser, locked with their passphrase, and is sent only with their own AI requests. Secrets go into
+Nobody needs a shared AI key. Each person adds their own key, such as a free Gemini or Groq one, on Meteor's Settings
+page; it stays in their browser, locked with their passphrase, and is sent only with their own AI requests. Secrets go into
 each host's settings, never into the repository.
 
 | Where | What you set |
@@ -104,12 +104,28 @@ on the production address; preview addresses have other origins, which the api r
 ## 6. Check it
 
 1. Open your Vercel address, choose **Get started**, and sign up with your email or Google. You should land on the
-   dashboard with your name in the sidebar.
+   dashboard with your name at the top right.
 2. Open **Settings**, choose a passphrase, add a Gemini key from [Google AI Studio](https://aistudio.google.com/apikey)
    or a Groq key from the [Groq console](https://console.groq.com/keys), and press **Test key**.
 3. On **Hosts**, verify a host you own; on the dashboard, pair a runner and start it with the Docker command shown;
-   then start a small run from a plan. The demo shop (`docker compose --profile demo up`) is a safe first target on
-   your own machine.
+   then start a small run from a plan. The web app only tests public hosts you have proved. To practise on the demo
+   shop on your own machine, run it [offline](runner.md#offline-run-a-file).
 
 If sign-in loads but every page says the session ended, check that `CLERK_ISSUER` is the Frontend API URL of the
 same Clerk instance as the publishable key, and that `METEOR_WEB_ORIGIN` matches the address in the browser exactly.
+
+## On Kubernetes
+
+The Helm chart runs the gateway, api and web app as non-root users with read-only filesystems. Secrets come only
+from the Secret you create:
+
+```bash
+kubectl create secret generic meteor-secrets \
+  --from-literal=SPRING_DATASOURCE_PASSWORD=... \
+  --from-literal=CLERK_ISSUER=https://your-app.clerk.accounts.dev
+helm install meteor deploy/helm/meteor
+kubectl port-forward svc/meteor-gateway 8000:8000
+```
+
+The chart includes a single Postgres for trying it out. Set `postgres.enabled=false` and `postgres.url` to use your
+own. Every setting is explained in [values.yaml](../deploy/helm/meteor/values.yaml).

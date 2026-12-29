@@ -1,0 +1,18 @@
+{
+  "name": "Demo shop",
+  "load": { "users": 30, "rampUpSeconds": 10, "holdSeconds": 20 },
+  "scenarios": [
+    {
+      "name": "Browse and buy",
+      "weight": 100,
+      "steps": [
+        { "name": "List products", "method": "GET", "url": "http://localhost:9000/products", "thinkTimeMs": 500 },
+        { "name": "One product", "method": "GET", "url": "http://localhost:9000/products/7", "thinkTimeMs": 500 }
+      ]
+    }
+  ],
+  "criteria": [
+    { "metric": "P95_MS", "max": 1000 },
+    { "metric": "ERROR_RATE_PERCENT", "max": 1 }
+  ]
+}

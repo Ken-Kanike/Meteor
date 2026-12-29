@@ -85,3 +85,13 @@ Liquibase owns the schema; Hibernate only validates it.
 The runner sends per-second rows through a `MetricsTransport`. On the hosted service it posts them over HTTPS and
 reads the stop flag from the reply. In the local and Kubernetes stacks it can publish them to Kafka, keyed by run
 id, and the api consumes them through the same checks. See [ADR 3](adr/0003-kafka-as-optional-transport.md).
+
+## Watching the api
+
+- **Metrics:** Micrometer records request times, the JVM, the connection pool and Meteor's own counters, such as
+  `meteor_runs_status_total` and `meteor_ai_calls_total`. `METRICS_ENDPOINTS=health,prometheus` opens
+  `/actuator/prometheus`. The Compose and Helm stacks set it; the hosted service shows health only.
+- **Dashboard:** `docker compose --profile observability up` adds Prometheus and Grafana on http://localhost:3000.
+- **Traces:** OpenTelemetry traces are sampled at 10% (`TRACING_SAMPLE_RATE`) and sent when
+  `MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT` points at a collector.
+- **Logs:** the images log JSON in the Elastic Common Schema. Every line carries the request id (`X-Request-Id`).
