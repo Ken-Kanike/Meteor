@@ -148,7 +148,7 @@ export class FakeApi {
       return this.json(route, {
         plan: JSON.stringify({ name: 'Drafted shop test', load: { users: 50, rampUpSeconds: 60, holdSeconds: 300 },
           scenarios: [{ name: 'browse', weight: 100, steps: [{ name: 'List', method: 'GET', url: 'https://shop.example.com/api/products' }] }] }),
-        notes: ['Prove you own shop.example.com before running this plan.'], provider: 'gemini', model: 'gemini-2.5-flash',
+        notes: ['Prove you own shop.example.com before running this plan.'], provider: 'gemini', model: 'gemini-3.8-flash',
       });
     }
     if (path === '/runners' && method === 'GET') return this.json(route, this.runners);
@@ -160,15 +160,23 @@ export class FakeApi {
     }
     if (path === '/runs/run1') return this.json(route, this.runs[0]);
     if (path === '/runs/run1/metrics') {
-      return this.json(route, Array.from({ length: 60 }, (_, i) => ({
-        epochSecond: 1000 + i, label: 'ALL', samples: 40 + i * 3, errors: i % 17 === 0 ? 2 : 0,
-        p50Ms: 45 + Math.round(Math.sin(i / 6) * 6), p90Ms: 90, p95Ms: 100 + i + Math.round(Math.sin(i / 4) * 12),
-        p99Ms: 150 + i * 2 + Math.round(Math.cos(i / 5) * 20), maxMs: 260 + i, bytes: 0 })));
+      // A steady climb in load that the api stops keeping up with about two thirds of the way in.
+      return this.json(route, Array.from({ length: 180 }, (_, i) => {
+        const late = Math.max(0, i - 112);
+        const wobble = Math.sin(i / 3.1) * 5 + Math.sin(i / 1.7) * 4;
+        return {
+          epochSecond: 1000 + i, label: 'ALL', samples: Math.round(Math.min(40 + i * 2.1, 268) + wobble),
+          errors: late > 30 ? Math.round((late - 30) / 9) : 0,
+          p50Ms: Math.round(48 + late * 1.7 + wobble / 2), p90Ms: Math.round(90 + late * 4),
+          p95Ms: Math.round(118 + late * 5.6 + wobble * 2), p99Ms: Math.round(186 + late * 8.4 + wobble * 5),
+          maxMs: 260 + late * 12, bytes: 0,
+        };
+      }));
     }
     if (path === '/runs/run1/report' && method === 'GET') return this.json(route, {}, 404);
     if (path === '/runs/run1/report' && method === 'POST') {
       return this.json(route, {
-        id: 'rep1', model: 'gemini-2.5-flash', createdAt: '2027-01-10T10:07:00Z',
+        id: 'rep1', model: 'gemini-3.8-flash', createdAt: '2027-01-10T10:07:00Z',
         facts: JSON.stringify({ analysis: { totals: { samples: 1635, errorPercent: 0, p95Ms: 115 }, labels: [] }, criteria: [] }),
         markdown: '## Summary\n\nThe API held up at 50 users.\n\n## What slowed down\n\nResponse times rose steadily once more than 40 users were active, mostly on the product list.\n\n## What to try next\n\n- Cache the product list for a few seconds.\n- Run again at 100 users to find where errors start.',
       });

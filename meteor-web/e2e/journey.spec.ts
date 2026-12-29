@@ -95,3 +95,32 @@ test('verify a host, draft a plan with AI, run it and read the report', async ({
   expect(draft?.body).toMatchObject({ users: 50, holdSeconds: 300 });
   expect(api.aiHeaders.find((h) => h.path === '/ai/plan-drafts')?.groq).toBe('gsk_example_test_key_value_123');
 });
+
+test('explains a plan that cannot be saved, or would not start, next to the button', async ({ page }) => {
+  const api = new FakeApi();
+  await api.install(page);
+  await page.goto('/plans');
+  await page.getByRole('tab', { name: 'Write it' }).click();
+
+  await page.getByLabel('Plan JSON').fill('{ not json');
+  await page.getByRole('button', { name: 'Save plan' }).click();
+  await expect(page.getByRole('alert')).toContainText('not valid JSON');
+  await expect(page.getByRole('alert')).toBeInViewport();
+  expect(api.requests.some((r) => r.path === '/plans' && r.method === 'POST')).toBe(false);
+
+  await page.getByLabel('Plan JSON').fill('{"load":{"users":5000,"rampUpSeconds":10,"holdSeconds":60}}');
+  await expect(page.getByText('at most 500 users')).toBeVisible();
+});
+
+test('the landing page demo answers to the keyboard', async ({ page }) => {
+  const api = new FakeApi();
+  api.signedIn = false;
+  await api.install(page);
+  await page.goto('/');
+  const users = page.getByRole('slider', { name: 'Users at once' });
+  await users.focus();
+  await users.press('End');
+  await expect(page.getByText('Overloaded.')).toBeVisible();
+  await users.press('Home');
+  await expect(page.getByText('Plenty of room.')).toBeVisible();
+});
