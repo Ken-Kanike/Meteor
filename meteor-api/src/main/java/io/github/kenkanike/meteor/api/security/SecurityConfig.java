@@ -12,8 +12,6 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.preauth.AbstractPreAuthenticatedProcessingFilter;
-import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
-import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
@@ -22,9 +20,9 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 /**
  * Web security for the api.
  *
- * <p>People sign in with GitHub. The web app is served from the same origin through a proxy rewrite, so the session
- * cookie stays first-party. API calls without a session get 401 rather than a redirect, and state-changing requests
- * need the CSRF token from the {@code XSRF-TOKEN} cookie. Runners use a separate, stateless chain with bearer tokens.
+ * <p>People sign in with Clerk in the web app, which sends the Clerk session token as a bearer token on every call.
+ * The api checks the token's signature against Clerk's published keys and keeps no session of its own. Calls without
+ * a valid token get 401. Runners use a separate chain with their own pairing tokens.
  */
 @Configuration
 public class SecurityConfig {
@@ -45,28 +43,22 @@ public class SecurityConfig {
 
     @Bean
     @Order(2)
-    SecurityFilterChain webSecurity(HttpSecurity http, GitHubUserService gitHubUsers,
+    SecurityFilterChain webSecurity(HttpSecurity http, ClerkUserConverter clerkUsers,
                                     @Value("${meteor.web-origin}") String webOrigin) throws Exception {
-        CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
-        csrfHandler.setCsrfRequestAttributeName(null);
-
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/actuator/health/**", "/actuator/prometheus", "/.well-known/**", "/v3/api-docs/**",
                                 "/swagger-ui/**", "/swagger-ui.html", "/error").permitAll()
                         .anyRequest().authenticated())
-                .oauth2Login(login -> login
-                        .userInfoEndpoint(info -> info.userService(gitHubUsers))
-                        .defaultSuccessUrl(webOrigin + "/", true))
-                .logout(logout -> logout
-                        .logoutUrl("/api/v1/logout")
-                        .logoutSuccessHandler((req, res, auth) -> res.setStatus(HttpStatus.NO_CONTENT.value())))
-                .exceptionHandling(ex -> ex.defaultAuthenticationEntryPointFor(
-                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED),
-                        PathPatternRequestMatcher.withDefaults().matcher("/api/**")))
-                .csrf(csrf -> csrf
-                        .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                        .csrfTokenRequestHandler(csrfHandler))
+                .oauth2ResourceServer(server -> server
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(clerkUsers))
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                // Calls carry the Clerk token in the Authorization header, never in a cookie, so a cross-site form
+                // can't act for the user and CSRF tokens add nothing.
+                .csrf(csrf -> csrf.disable())
+                .requestCache(cache -> cache.disable())
                 .cors(cors -> cors.configurationSource(corsSource(webOrigin)))
                 .headers(headers -> headers
                         .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'none'; frame-ancestors 'none'"))
@@ -78,8 +70,8 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of(webOrigin));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
-        config.setAllowedHeaders(List.of("Content-Type", "X-XSRF-TOKEN"));
-        config.setAllowCredentials(true);
+        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "If-Match"));
+        config.setExposedHeaders(List.of("ETag", "Retry-After"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);
         return source;

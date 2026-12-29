@@ -27,16 +27,16 @@ public class OpenApiConfig {
                                 + "the free load-testing runner for Apache JMeter.")
                         .license(new License().name("MIT").url("https://opensource.org/licenses/MIT")))
                 .components(new Components()
-                        .addSecuritySchemes("session", new SecurityScheme()
-                                .type(SecurityScheme.Type.APIKEY)
-                                .in(SecurityScheme.In.COOKIE)
-                                .name("JSESSIONID")
-                                .description("Session cookie set after GitHub sign-in"))
+                        .addSecuritySchemes("clerk", new SecurityScheme()
+                                .type(SecurityScheme.Type.HTTP)
+                                .scheme("bearer")
+                                .bearerFormat("JWT")
+                                .description("Clerk session token from the web app"))
                         .addSecuritySchemes("runnerToken", new SecurityScheme()
                                 .type(SecurityScheme.Type.HTTP)
                                 .scheme("bearer")
                                 .description("Runner pairing token, starting with mtr_")))
-                .addSecurityItem(new SecurityRequirement().addList("session"));
+                .addSecurityItem(new SecurityRequirement().addList("clerk"));
     }
 
     @Bean

@@ -65,7 +65,7 @@ class JmxExplainTest {
 
     @Test
     void explainsAnImportedFileFromARedactedOutlineAndReusesTheAnswer() {
-        UUID user = users.signIn(9401, "jmx", null).getId();
+        UUID user = users.signIn("user_9401", "jmx", null).getId();
         String jmx = JmxFiles.write(JmeterPlanConverter.toTestTree(PlanJson.read(PLAN), "Meteor/test"));
         UUID planId = plans.importJmx(user, "Legacy", jmx).plan().getId();
         AI.reply("gemini", "## What this test does\n\nIt opens the cart.");
@@ -81,7 +81,7 @@ class JmxExplainTest {
 
     @Test
     void refusesPlansThatWereNotImportedFromJmx() {
-        UUID user = users.signIn(9402, "json", null).getId();
+        UUID user = users.signIn("user_9402", "json", null).getId();
         UUID planId = plans.create(user, PLAN, PlanSource.MANUAL).getId();
 
         assertThatThrownBy(() -> explanations.explain(user, planId)).hasMessageContaining(".jmx");

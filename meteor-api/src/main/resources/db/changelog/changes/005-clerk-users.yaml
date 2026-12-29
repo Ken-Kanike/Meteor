@@ -1,0 +1,33 @@
+databaseChangeLog:
+  - changeSet:
+      id: 005-app-user-clerk-id
+      author: meteor
+      comment: People now sign in through Clerk. Rows made by the earlier GitHub sign-in keep a placeholder id.
+      changes:
+        - addColumn:
+            tableName: app_user
+            columns:
+              - column: { name: clerk_user_id, type: varchar(64) }
+        - update:
+            tableName: app_user
+            columns:
+              - column: { name: clerk_user_id, valueComputed: "'github:' || github_id" }
+            where: clerk_user_id is null
+        - addNotNullConstraint:
+            tableName: app_user
+            columnName: clerk_user_id
+            columnDataType: varchar(64)
+        - addUniqueConstraint:
+            tableName: app_user
+            columnNames: clerk_user_id
+            constraintName: uq_app_user_clerk_user_id
+        - dropColumn:
+            tableName: app_user
+            columnName: github_id
+        - modifyDataType:
+            tableName: app_user
+            columnName: login
+            newDataType: varchar(320)
+        - setTableRemarks:
+            tableName: app_user
+            remarks: People who sign in through Clerk. No passwords are stored here.

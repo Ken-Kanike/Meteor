@@ -1,8 +1,6 @@
 package io.github.kenkanike.meteor.api.plan;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -13,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import io.github.kenkanike.meteor.api.TestcontainersConfiguration;
+import io.github.kenkanike.meteor.api.security.TestAuth;
 import io.github.kenkanike.meteor.api.security.MeteorPrincipal;
 import io.github.kenkanike.meteor.api.user.AppUser;
 import io.github.kenkanike.meteor.api.user.UserService;
@@ -26,8 +25,6 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
@@ -60,14 +57,13 @@ class PlanApiTest {
     @Autowired
     UserService users;
 
-    private MeteorPrincipal user(long githubId) {
-        AppUser user = users.signIn(githubId, "p" + githubId, null);
-        return new MeteorPrincipal(user.getId(), user.getLogin(), new DefaultOAuth2User(
-                List.of(new SimpleGrantedAuthority("OAUTH2_USER")), Map.of("login", user.getLogin()), "login"));
+    private MeteorPrincipal user(long seed) {
+        AppUser user = users.signIn("user_" + seed, "p" + seed, null);
+        return new MeteorPrincipal(user.getId(), user.getLogin());
     }
 
     private String create(MeteorPrincipal me, String plan) throws Exception {
-        String body = mvc.perform(post("/api/v1/plans").with(oauth2Login().oauth2User(me)).with(csrf())
+        String body = mvc.perform(post("/api/v1/plans").with(TestAuth.as(me))
                         .contentType(MediaType.APPLICATION_JSON).content(plan))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
@@ -79,12 +75,12 @@ class PlanApiTest {
         MeteorPrincipal me = user(5001);
         String id = create(me, PLAN);
 
-        mvc.perform(get("/api/v1/plans/" + id).with(oauth2Login().oauth2User(me)))
+        mvc.perform(get("/api/v1/plans/" + id).with(TestAuth.as(me)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Checkout"))
                 .andExpect(jsonPath("$.source").value("MANUAL"));
 
-        byte[] jmx = mvc.perform(get("/api/v1/plans/" + id + "/export.jmx").with(oauth2Login().oauth2User(me)))
+        byte[] jmx = mvc.perform(get("/api/v1/plans/" + id + "/export.jmx").with(TestAuth.as(me)))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Content-Disposition", "attachment; filename=\"Checkout.jmx\""))
                 .andReturn().getResponse().getContentAsByteArray();
@@ -93,7 +89,7 @@ class PlanApiTest {
 
     @Test
     void rejectsInvalidPlansWithAProblemDetail() throws Exception {
-        mvc.perform(post("/api/v1/plans").with(oauth2Login().oauth2User(user(5002))).with(csrf())
+        mvc.perform(post("/api/v1/plans").with(TestAuth.as(user(5002)))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"x\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").exists());
@@ -105,12 +101,12 @@ class PlanApiTest {
         String id = create(me, PLAN);
         String renamed = PLAN.replace("Checkout", "Checkout v2");
 
-        mvc.perform(put("/api/v1/plans/" + id).with(oauth2Login().oauth2User(me)).with(csrf())
+        mvc.perform(put("/api/v1/plans/" + id).with(TestAuth.as(me))
                         .header("If-Match", "0").contentType(MediaType.APPLICATION_JSON).content(renamed))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Checkout v2"))
                 .andExpect(jsonPath("$.version").value(1));
-        mvc.perform(put("/api/v1/plans/" + id).with(oauth2Login().oauth2User(me)).with(csrf())
+        mvc.perform(put("/api/v1/plans/" + id).with(TestAuth.as(me))
                         .header("If-Match", "0").contentType(MediaType.APPLICATION_JSON).content(renamed))
                 .andExpect(status().isConflict());
     }
@@ -121,7 +117,7 @@ class PlanApiTest {
         MockMultipartFile file = new MockMultipartFile("file", "legacy.jmx", "application/xml",
                 SCRIPTED_JMX.getBytes(StandardCharsets.UTF_8));
 
-        mvc.perform(multipart("/api/v1/plans/import").file(file).with(oauth2Login().oauth2User(me)).with(csrf()))
+        mvc.perform(multipart("/api/v1/plans/import").file(file).with(TestAuth.as(me)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.plan.name").value("legacy"))
                 .andExpect(jsonPath("$.plan.source").value("JMX"))
@@ -135,7 +131,7 @@ class PlanApiTest {
                 "<!DOCTYPE x [<!ENTITY e SYSTEM \"file:///etc/passwd\">]><jmeterTestPlan>&e;</jmeterTestPlan>"
                         .getBytes(StandardCharsets.UTF_8));
 
-        mvc.perform(multipart("/api/v1/plans/import").file(file).with(oauth2Login().oauth2User(user(5005))).with(csrf()))
+        mvc.perform(multipart("/api/v1/plans/import").file(file).with(TestAuth.as(user(5005))))
                 .andExpect(status().isBadRequest());
     }
 
@@ -143,7 +139,7 @@ class PlanApiTest {
     void plansArePrivateToTheirOwner() throws Exception {
         String id = create(user(5006), PLAN);
 
-        mvc.perform(get("/api/v1/plans/" + id).with(oauth2Login().oauth2User(user(5007))))
+        mvc.perform(get("/api/v1/plans/" + id).with(TestAuth.as(user(5007))))
                 .andExpect(status().isNotFound());
     }
 

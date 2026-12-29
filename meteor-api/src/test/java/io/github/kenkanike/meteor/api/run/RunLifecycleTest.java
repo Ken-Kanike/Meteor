@@ -61,8 +61,8 @@ class RunLifecycleTest {
         when(dns.read(anyString())).thenAnswer(call -> List.of(published.get()));
     }
 
-    private UUID user(long githubId) {
-        return users.signIn(githubId, "r" + githubId, null).getId();
+    private UUID user(long seed) {
+        return users.signIn("user_" + seed, "r" + seed, null).getId();
     }
 
     private void verify(UUID user, String host) {

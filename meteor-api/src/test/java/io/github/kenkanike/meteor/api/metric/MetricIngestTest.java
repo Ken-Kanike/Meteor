@@ -76,8 +76,8 @@ class MetricIngestTest {
     private record Started(UUID user, Runner runner, Run run) {
     }
 
-    private Started runningRun(long githubId) {
-        UUID user = users.signIn(githubId, "m" + githubId, null).getId();
+    private Started runningRun(long seed) {
+        UUID user = users.signIn("user_" + seed, "m" + seed, null).getId();
         TargetService.NewChallenge challenge = targets.start(user, "metrics.example.com", VerificationMethod.DNS);
         published.set(challenge.challenge());
         targets.verify(user, challenge.target().getId());
@@ -139,7 +139,7 @@ class MetricIngestTest {
     @Test
     void otherUsersCannotReadARunsResults() {
         Started s = runningRun(8004);
-        UUID stranger = users.signIn(8099, "stranger", null).getId();
+        UUID stranger = users.signIn("user_8099", "stranger", null).getId();
 
         assertThatThrownBy(() -> metrics.history(stranger, s.run().getId(), null)).hasMessageContaining("run");
     }

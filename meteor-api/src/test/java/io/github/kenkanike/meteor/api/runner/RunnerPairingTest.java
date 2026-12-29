@@ -1,8 +1,6 @@
 package io.github.kenkanike.meteor.api.runner;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -11,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.jayway.jsonpath.JsonPath;
 import io.github.kenkanike.meteor.api.TestcontainersConfiguration;
+import io.github.kenkanike.meteor.api.security.TestAuth;
 import io.github.kenkanike.meteor.api.audit.AuditEventRepository;
 import io.github.kenkanike.meteor.api.security.MeteorPrincipal;
 import io.github.kenkanike.meteor.api.user.AppUser;
@@ -23,8 +22,6 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
@@ -44,14 +41,13 @@ class RunnerPairingTest {
     @Autowired
     AuditEventRepository audit;
 
-    private MeteorPrincipal user(long githubId) {
-        AppUser user = users.signIn(githubId, "user" + githubId, null);
-        return new MeteorPrincipal(user.getId(), user.getLogin(), new DefaultOAuth2User(
-                List.of(new SimpleGrantedAuthority("OAUTH2_USER")), Map.of("login", user.getLogin()), "login"));
+    private MeteorPrincipal user(long seed) {
+        AppUser user = users.signIn("user_" + seed, "user" + seed, null);
+        return new MeteorPrincipal(user.getId(), user.getLogin());
     }
 
     private String pair(MeteorPrincipal me) throws Exception {
-        String body = mvc.perform(post("/api/v1/runners").with(oauth2Login().oauth2User(me)).with(csrf())
+        String body = mvc.perform(post("/api/v1/runners").with(TestAuth.as(me))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"laptop\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.runner.name").value("laptop"))
@@ -86,7 +82,7 @@ class RunnerPairingTest {
         String token = pair(me);
         String id = runners.findByTokenHash(RunnerTokens.hash(token)).orElseThrow().getId().toString();
 
-        mvc.perform(delete("/api/v1/runners/" + id).with(oauth2Login().oauth2User(me)).with(csrf()))
+        mvc.perform(delete("/api/v1/runners/" + id).with(TestAuth.as(me)))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/runner/whoami").header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized());
@@ -99,13 +95,13 @@ class RunnerPairingTest {
         String token = pair(owner);
         String id = runners.findByTokenHash(RunnerTokens.hash(token)).orElseThrow().getId().toString();
 
-        mvc.perform(delete("/api/v1/runners/" + id).with(oauth2Login().oauth2User(other)).with(csrf()))
+        mvc.perform(delete("/api/v1/runners/" + id).with(TestAuth.as(other)))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void signedInPeopleCanNotCallRunnerEndpoints() throws Exception {
-        mvc.perform(get("/api/v1/runner/whoami").with(oauth2Login().oauth2User(user(3005))))
+        mvc.perform(get("/api/v1/runner/whoami").with(TestAuth.as(user(3005))))
                 .andExpect(status().isForbidden());
     }
 }

@@ -89,8 +89,8 @@ class CleanupJobTest {
         when(dns.read(anyString())).thenAnswer(call -> List.of(published.get()));
     }
 
-    private UUID verifiedUser(long githubId) {
-        UUID user = users.signIn(githubId, "c" + githubId, null).getId();
+    private UUID verifiedUser(long seed) {
+        UUID user = users.signIn("user_" + seed, "c" + seed, null).getId();
         TargetService.NewChallenge challenge = targets.start(user, "old.example.com", VerificationMethod.DNS);
         published.set(challenge.challenge());
         targets.verify(user, challenge.target().getId());

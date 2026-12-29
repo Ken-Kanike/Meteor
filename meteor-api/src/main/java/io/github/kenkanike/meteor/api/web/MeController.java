@@ -32,7 +32,7 @@ public class MeController {
      * Profile shown in the web app.
      *
      * @param id Meteor user id
-     * @param login GitHub login
+     * @param login email address, or the Clerk user id when the session token carries no email
      * @param displayName display name, may be null
      */
     public record Me(UUID id, String login, String displayName) {

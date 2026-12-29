@@ -4,12 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.github.kenkanike.meteor.api.TestcontainersConfiguration;
+import io.github.kenkanike.meteor.api.security.TestAuth;
 import io.github.kenkanike.meteor.api.metric.MetricService;
 import io.github.kenkanike.meteor.api.plan.PlanService;
 import io.github.kenkanike.meteor.api.plan.PlanSource;
@@ -35,8 +35,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -89,7 +87,7 @@ class LiveStreamTest {
 
     @Test
     void streamsStatusAndMetricsUntilTheRunEnds() throws Exception {
-        AppUser user = users.signIn(9001, "watcher", null);
+        AppUser user = users.signIn("user_9001", "watcher", null);
         TargetService.NewChallenge challenge = targets.start(user.getId(), "live.example.com", VerificationMethod.DNS);
         published.set(challenge.challenge());
         targets.verify(user.getId(), challenge.target().getId());
@@ -99,7 +97,7 @@ class LiveStreamTest {
         runs.claimNext(runner.getId(), user.getId());
         runs.report(runner.getId(), run.getId(), new RunService.StatusReport(RunService.StatusReport.State.RUNNING, null));
 
-        MvcResult result = mvc.perform(get("/api/v1/runs/" + run.getId() + "/live").with(oauth2Login().oauth2User(me(user))))
+        MvcResult result = mvc.perform(get("/api/v1/runs/" + run.getId() + "/live").with(TestAuth.as(me(user))))
                 .andExpect(request().asyncStarted())
                 .andReturn();
         assertThat(live.watching(run.getId())).isEqualTo(1);
@@ -117,14 +115,14 @@ class LiveStreamTest {
 
     @Test
     void otherUsersCannotWatchARun() throws Exception {
-        AppUser owner = users.signIn(9002, "owner", null);
-        AppUser stranger = users.signIn(9003, "stranger", null);
+        AppUser owner = users.signIn("user_9002", "owner", null);
+        AppUser stranger = users.signIn("user_9003", "stranger", null);
         TargetService.NewChallenge challenge = targets.start(owner.getId(), "live.example.com", VerificationMethod.DNS);
         published.set(challenge.challenge());
         targets.verify(owner.getId(), challenge.target().getId());
         Run run = runs.start(owner.getId(), plans.create(owner.getId(), PLAN, PlanSource.MANUAL).getId(), null);
 
-        mvc.perform(get("/api/v1/runs/" + run.getId() + "/live").with(oauth2Login().oauth2User(me(stranger))))
+        mvc.perform(get("/api/v1/runs/" + run.getId() + "/live").with(TestAuth.as(me(stranger))))
                 .andExpect(status().isNotFound());
     }
 
@@ -139,7 +137,6 @@ class LiveStreamTest {
     }
 
     private static MeteorPrincipal me(AppUser user) {
-        return new MeteorPrincipal(user.getId(), user.getLogin(), new DefaultOAuth2User(
-                List.of(new SimpleGrantedAuthority("OAUTH2_USER")), Map.of("login", user.getLogin()), "login"));
+        return new MeteorPrincipal(user.getId(), user.getLogin());
     }
 }

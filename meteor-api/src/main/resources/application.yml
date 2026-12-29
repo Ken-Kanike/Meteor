@@ -14,16 +14,6 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate
-  security:
-    oauth2:
-      client:
-        registration:
-          github:
-            client-id: ${GITHUB_CLIENT_ID:not-configured}
-            client-secret: ${GITHUB_CLIENT_SECRET:not-configured}
-            scope: read:user
-            # Behind the web host's rewrites, the callback must use the public address the user sees.
-            redirect-uri: "${METEOR_PUBLIC_URL:{baseUrl}}/login/oauth2/code/{registrationId}"
   servlet:
     multipart:
       max-file-size: 5MB
@@ -35,18 +25,18 @@ spring:
 server:
   port: ${PORT:8080}
   forward-headers-strategy: framework
-  servlet:
-    session:
-      cookie:
-        http-only: true
-        same-site: lax
-        secure: ${SESSION_COOKIE_SECURE:true}
 
 meteor:
   version: '@project.version@'
   manifest:
     signing-key-path: ${MANIFEST_SIGNING_KEY_PATH:}
   web-origin: ${METEOR_WEB_ORIGIN:http://localhost:4200}
+  clerk:
+    # The Clerk instance's Frontend API URL, shown under API keys in the Clerk dashboard.
+    issuer: ${CLERK_ISSUER:}
+    jwks-url: ${CLERK_JWKS_URL:}
+    # Comma-separated web origins allowed to use tokens; defaults to the web app's own origin.
+    authorized-parties: ${CLERK_AUTHORIZED_PARTIES:${METEOR_WEB_ORIGIN:http://localhost:4200}}
   retention:
     request-rows: ${METRIC_RETENTION:30d}
   ai:

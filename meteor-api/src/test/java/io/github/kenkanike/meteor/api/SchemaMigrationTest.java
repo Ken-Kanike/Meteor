@@ -27,8 +27,8 @@ class SchemaMigrationTest {
 
     @Test
     void deletingAUserRemovesTheirData() {
-        jdbc.update("insert into app_user (id, github_id, login, created_at) values "
-                + "('00000000-0000-0000-0000-000000000001', 1, 'someone', now())");
+        jdbc.update("insert into app_user (id, clerk_user_id, login, created_at) values "
+                + "('00000000-0000-0000-0000-000000000001', 'user_1', 'someone', now())");
         jdbc.update("insert into target (id, user_id, host, method, challenge_hash, status, created_at) values "
                 + "('00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', "
                 + "'example.com', 'DNS', repeat('a', 64), 'PENDING', now())");

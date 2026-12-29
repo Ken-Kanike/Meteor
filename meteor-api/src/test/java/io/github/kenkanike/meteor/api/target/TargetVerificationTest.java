@@ -45,8 +45,8 @@ class TargetVerificationTest {
     @Autowired
     UserService users;
 
-    private UUID newUser(long githubId) {
-        return users.signIn(githubId, "u" + githubId, null).getId();
+    private UUID newUser(long seed) {
+        return users.signIn("user_" + seed, "u" + seed, null).getId();
     }
 
     @Test

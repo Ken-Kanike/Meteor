@@ -8,7 +8,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * A person who signs in with GitHub.
+ * A person who signs in through Clerk.
  */
 @Entity
 @Table(name = "app_user")
@@ -17,8 +17,8 @@ public class AppUser {
     @Id
     private UUID id;
 
-    @Column(name = "github_id", nullable = false, unique = true)
-    private long githubId;
+    @Column(name = "clerk_user_id", nullable = false, unique = true)
+    private String clerkUserId;
 
     @Column(nullable = false)
     private String login;
@@ -35,18 +35,18 @@ public class AppUser {
     protected AppUser() {
     }
 
-    public AppUser(long githubId, String login, String displayName, Instant now) {
+    public AppUser(String clerkUserId, String login, String displayName, Instant now) {
         this.id = UUID.randomUUID();
-        this.githubId = githubId;
+        this.clerkUserId = clerkUserId;
         this.login = login;
         this.displayName = displayName;
         this.createdAt = now;
     }
 
     /**
-     * Updates the profile fields GitHub may change between sign-ins.
+     * Updates the profile fields that may change between sign-ins.
      *
-     * @param newLogin current GitHub login
+     * @param newLogin current email address, or the Clerk user id when the token carries none
      * @param newDisplayName current display name
      */
     public void refreshProfile(String newLogin, String newDisplayName) {
@@ -58,8 +58,8 @@ public class AppUser {
         return id;
     }
 
-    public long getGithubId() {
-        return githubId;
+    public String getClerkUserId() {
+        return clerkUserId;
     }
 
     public String getLogin() {

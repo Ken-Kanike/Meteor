@@ -93,7 +93,7 @@ class KafkaMetricsPathTest {
 
     @Test
     void storesBatchesFromKafkaAndSkipsOnesFromTheWrongRunner() throws Exception {
-        UUID user = users.signIn(9201, "kafka", null).getId();
+        UUID user = users.signIn("user_9201", "kafka", null).getId();
         TargetService.NewChallenge challenge = targets.start(user, "kafka.example.com", VerificationMethod.DNS);
         published.set(challenge.challenge());
         targets.verify(user, challenge.target().getId());

@@ -41,7 +41,7 @@ class ManifestApiTest {
         UUID user = UUID.randomUUID();
         UUID plan = UUID.randomUUID();
         UUID run = UUID.randomUUID();
-        jdbc.update("insert into app_user (id, github_id, login, created_at) values (?, ?, 'm', now())", user, 9101L);
+        jdbc.update("insert into app_user (id, clerk_user_id, login, created_at) values (?, ?, 'm', now())", user, "user_9101");
         jdbc.update("insert into test_plan (id, user_id, name, source, plan_json, version, created_at, updated_at) "
                 + "values (?, ?, 'p', 'MANUAL', '{}', 0, now(), now())", plan, user);
         jdbc.update("insert into run (id, plan_id, user_id, status, users, ramp_up_seconds, hold_seconds, created_at) "

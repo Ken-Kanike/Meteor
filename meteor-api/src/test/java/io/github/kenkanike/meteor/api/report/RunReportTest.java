@@ -103,8 +103,8 @@ class RunReportTest {
     private record Finished(UUID user, Run run) {
     }
 
-    private Finished finishedRun(long githubId) {
-        UUID user = users.signIn(githubId, "rep" + githubId, null).getId();
+    private Finished finishedRun(long seed) {
+        UUID user = users.signIn("user_" + seed, "rep" + seed, null).getId();
         TargetService.NewChallenge challenge = targets.start(user, "report.example.com", VerificationMethod.DNS);
         published.set(challenge.challenge());
         targets.verify(user, challenge.target().getId());
@@ -157,7 +157,7 @@ class RunReportTest {
     @Test
     void waitsForTheRunToEndAndHidesOtherUsersRuns() {
         Finished f = finishedRun(9303);
-        UUID stranger = users.signIn(9399, "stranger3", null).getId();
+        UUID stranger = users.signIn("user_9399", "stranger3", null).getId();
 
         assertThatThrownBy(() -> reports.report(stranger, f.run().getId())).hasMessageContaining("run");
         assertThatThrownBy(() -> reports.latest(f.user(), f.run().getId())).hasMessageContaining("report");

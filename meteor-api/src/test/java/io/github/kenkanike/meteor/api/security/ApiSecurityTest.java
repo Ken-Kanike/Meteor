@@ -1,7 +1,5 @@
 package io.github.kenkanike.meteor.api.security;
 
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -11,15 +9,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import io.github.kenkanike.meteor.api.TestcontainersConfiguration;
 import io.github.kenkanike.meteor.api.user.AppUser;
 import io.github.kenkanike.meteor.api.user.UserService;
-import java.util.List;
-import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
@@ -34,32 +29,35 @@ class ApiSecurityTest {
     UserService users;
 
     private MeteorPrincipal signedIn() {
-        AppUser user = users.signIn(2002, "tester", "Test User");
-        DefaultOAuth2User github = new DefaultOAuth2User(
-                List.of(new SimpleGrantedAuthority("OAUTH2_USER")), Map.of("login", "tester"), "login");
-        return new MeteorPrincipal(user.getId(), user.getLogin(), github);
+        AppUser user = users.signIn("user_2002", "tester@example.com", "Test User");
+        return TestAuth.principal(user);
     }
 
     @Test
-    void apiCallsWithoutASessionGet401NotARedirect() throws Exception {
+    void apiCallsWithoutATokenGet401NotARedirect() throws Exception {
         mvc.perform(get("/api/v1/me")).andExpect(status().isUnauthorized());
     }
 
     @Test
+    void withoutAClerkInstanceEveryTokenIsRefused() throws Exception {
+        mvc.perform(get("/api/v1/me").header("Authorization", "Bearer eyJhbGciOiJSUzI1NiJ9.e30.c2ln"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void signedInUsersSeeTheirProfile() throws Exception {
-        mvc.perform(get("/api/v1/me").with(oauth2Login().oauth2User(signedIn())))
+        mvc.perform(get("/api/v1/me").with(TestAuth.as(signedIn())))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.login").value("tester"))
+                .andExpect(jsonPath("$.login").value("tester@example.com"))
                 .andExpect(jsonPath("$.displayName").value("Test User"));
     }
 
     @Test
-    void stateChangingRequestsNeedTheCsrfToken() throws Exception {
-        MeteorPrincipal me = signedIn();
-        mvc.perform(post("/api/v1/logout").with(oauth2Login().oauth2User(me)))
-                .andExpect(status().isForbidden());
-        mvc.perform(post("/api/v1/logout").with(oauth2Login().oauth2User(me)).with(csrf()))
-                .andExpect(status().isNoContent());
+    void writesNeedNoCsrfTokenBecauseNoCookieIsUsed() throws Exception {
+        mvc.perform(post("/api/v1/runners").with(TestAuth.as(signedIn()))
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"name\": \"Laptop\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(header().doesNotExist("Set-Cookie"));
     }
 
     @Test

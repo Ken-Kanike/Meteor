@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Creates and looks up Meteor users from their GitHub identity.
+ * Creates and looks up Meteor users from their Clerk identity.
  */
 @Service
 public class UserService {
@@ -21,21 +21,23 @@ public class UserService {
     }
 
     /**
-     * Finds the user for a GitHub account, creating them on first sign-in and refreshing their profile otherwise.
+     * Finds the user for a Clerk account, creating them on first sign-in and refreshing their profile otherwise.
      *
-     * @param githubId GitHub's numeric account id, which never changes
-     * @param login current GitHub login
+     * @param clerkUserId Clerk's user id, such as {@code user_2abc}, which never changes
+     * @param login current email address, or the Clerk user id when none is known
      * @param displayName current display name, may be null
      * @return the stored user
      */
     @Transactional
-    public AppUser signIn(long githubId, String login, String displayName) {
-        return users.findByGithubId(githubId)
+    public AppUser signIn(String clerkUserId, String login, String displayName) {
+        return users.findByClerkUserId(clerkUserId)
                 .map(user -> {
-                    user.refreshProfile(login, displayName);
+                    if (!login.equals(user.getLogin()) || !java.util.Objects.equals(displayName, user.getDisplayName())) {
+                        user.refreshProfile(login, displayName);
+                    }
                     return user;
                 })
-                .orElseGet(() -> users.save(new AppUser(githubId, login, displayName, Instant.now(clock))));
+                .orElseGet(() -> users.save(new AppUser(clerkUserId, login, displayName, Instant.now(clock))));
     }
 
     /**
