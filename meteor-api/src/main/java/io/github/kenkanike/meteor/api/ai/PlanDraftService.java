@@ -72,7 +72,7 @@ public class PlanDraftService {
             String prompt = feedback == null ? user
                     : user + "\nYour previous answer was rejected: " + feedback + "\nReturn a corrected JSON object.";
             if (!ai.available(userId)) {
-                throw new AiUnavailableException("add your own Gemini or Groq API key in Settings to draft plans with AI");
+                throw new AiUnavailableException("add your own AI key in Settings to draft plans with AI");
             }
             allowance.take(userId);
             AiGateway.AiAnswer answer = ai.ask(userId, SYSTEM, prompt, true);

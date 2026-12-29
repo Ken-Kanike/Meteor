@@ -12,7 +12,7 @@ import java.util.Locale;
 enum AiFailure {
 
     KEY_REFUSED("%s refused your key. Check that it is copied in full and still active"),
-    LIMIT_REACHED("%s says your key has reached its limit. Wait a little, then try again"),
+    LIMIT_REACHED("%s says your key is at its limit or out of credit. Check your plan there, or try again later"),
     MODEL_UNAVAILABLE("%s no longer offers the AI model Meteor asks for. Your key is not the problem"),
     NO_ANSWER("%s could not answer just now. Try again in a minute");
 
@@ -25,12 +25,11 @@ enum AiFailure {
     /**
      * The failure as one sentence, without a full stop.
      *
-     * @param providerName name such as groq
+     * @param vendor which provider
      * @return what to tell the person
      */
-    String describe(String providerName) {
-        String title = providerName.substring(0, 1).toUpperCase(Locale.ROOT) + providerName.substring(1);
-        return sentence.formatted(title);
+    String describe(AiVendor vendor) {
+        return sentence.formatted(vendor.title());
     }
 
     /**
@@ -50,12 +49,12 @@ enum AiFailure {
 
     static AiFailure of(int status, String body) {
         String text = body.toLowerCase(Locale.ROOT);
+        if (status == 429 || status == 402 || text.contains("credit balance")) {
+            return LIMIT_REACHED;
+        }
         // Google answers 400, not 401, for a key it doesn't know.
         if (status == 401 || status == 403 || status == 400 && text.contains("api key")) {
             return KEY_REFUSED;
-        }
-        if (status == 429) {
-            return LIMIT_REACHED;
         }
         // Groq answers 400 "model_decommissioned" for a retired model and 404 "model_not_found" for an unknown one.
         if (status == 404 || status == 410 || status == 400 && text.contains("model_")) {

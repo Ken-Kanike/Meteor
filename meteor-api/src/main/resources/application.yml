@@ -41,7 +41,7 @@ meteor:
     request-rows: ${METRIC_RETENTION:30d}
   ai:
     timeout: 30s
-    # Each person keeps their own Gemini or Groq key in their browser; it comes with each AI request and is never stored.
+    # Each person keeps their own provider keys in their browser; it comes with each AI request and is never stored.
     daily-calls-per-user: ${AI_DAILY_CALLS_PER_USER:50}
     gemini:
       model: ${GEMINI_MODEL:gemini-3.8-flash}
@@ -49,6 +49,22 @@ meteor:
     groq:
       model: ${GROQ_MODEL:openai/gpt-oss-120b}
       base-url: https://api.groq.com/openai/v1
+    mistral:
+      model: ${MISTRAL_MODEL:mistral-small-latest}
+      base-url: https://api.mistral.ai/v1
+    openrouter:
+      # OpenRouter picks one of its free models for each request.
+      model: ${OPENROUTER_MODEL:openrouter/free}
+      base-url: https://openrouter.ai/api/v1
+    openai:
+      model: ${OPENAI_MODEL:gpt-6-luna}
+      base-url: https://api.openai.com/v1
+    anthropic:
+      model: ${ANTHROPIC_MODEL:claude-haiku-5-5}
+      base-url: https://api.anthropic.com/v1
+    deepseek:
+      model: ${DEEPSEEK_MODEL:deepseek-flash}
+      base-url: https://api.deepseek.com/v1
   metrics:
     kafka:
       # Off on the hosted service. The local and Kubernetes stacks turn it on.

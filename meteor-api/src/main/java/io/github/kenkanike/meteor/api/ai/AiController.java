@@ -48,7 +48,7 @@ public class AiController {
      * Tries the key sent with this request with one tiny call, so the settings page can say whether it works. The key
      * comes in the provider's header, as on any AI request, and is not kept.
      *
-     * @param provider gemini or groq
+     * @param provider short name, such as groq
      * @param request the request carrying the key
      * @return whether the provider answered
      */

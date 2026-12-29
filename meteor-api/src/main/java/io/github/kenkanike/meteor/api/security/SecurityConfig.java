@@ -1,6 +1,8 @@
 package io.github.kenkanike.meteor.api.security;
 
+import io.github.kenkanike.meteor.api.ai.AiVendor;
 import io.github.kenkanike.meteor.api.runner.RunnerService;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -70,7 +72,12 @@ public class SecurityConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of(webOrigin));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE"));
-        config.setAllowedHeaders(List.of("Authorization", "Content-Type", "If-Match", "X-Meteor-Gemini-Key", "X-Meteor-Groq-Key"));
+        List<String> headers = new ArrayList<>(List.of("Authorization", "Content-Type", "If-Match",
+                AiVendor.FIRST_HEADER));
+        for (AiVendor vendor : AiVendor.values()) {
+            headers.add(vendor.header());
+        }
+        config.setAllowedHeaders(headers);
         config.setExposedHeaders(List.of("ETag", "Retry-After"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);

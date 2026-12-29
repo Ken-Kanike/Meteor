@@ -9,6 +9,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -27,8 +28,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
- * Sends prompts with the caller's own keys to the first provider that answers. Gemini is tried first and Groq takes
- * over when it fails or has no key, so a free-tier quota running out doesn't stop the feature.
+ * Sends prompts with the caller's own keys to the first provider that answers. The provider the person chose goes
+ * first, then the rest in the order of {@link AiVendor}, so one free quota running out doesn't stop the feature.
  *
  * <p>Keys are read for each call and never logged; a failure is logged by its exception type only, because provider
  * error messages can echo request details.
@@ -55,7 +56,7 @@ public class AiGateway {
             .expireAfterAccess(Duration.ofHours(1)).maximumSize(50_000).build();
 
     public AiGateway(List<AiProvider> providers, AiKeySource keys, Duration timeout) {
-        this(providers, keys, new AiProperties(null, null, timeout, 0), new SimpleMeterRegistry());
+        this(providers, keys, AiProperties.of(null, null, timeout, 0), new SimpleMeterRegistry());
     }
 
     @Autowired
@@ -116,7 +117,7 @@ public class AiGateway {
     public AiAnswer ask(UUID userId, String system, String user, boolean json) {
         Map<String, String> saved = keys.keysFor(userId);
         List<String> reasons = new ArrayList<>();
-        for (AiProvider provider : providers) {
+        for (AiProvider provider : inOrderFor(userId)) {
             String key = saved.get(provider.name());
             if (key == null) {
                 continue;
@@ -129,17 +130,16 @@ public class AiGateway {
             } catch (CallNotPermittedException e) {
                 count(provider, "skipped");
                 LOG.info("Skipping AI provider {} while its circuit is open", provider.name());
-                reasons.add(AiFailure.NO_ANSWER.describe(provider.name()));
+                reasons.add(AiFailure.NO_ANSWER.describe(provider.vendor()));
             } catch (RuntimeException e) {
                 count(provider, "failure");
                 AiFailure failure = AiFailure.of(e);
                 LOG.warn("AI provider {} failed: {} ({})", provider.name(), failure, e.getClass().getSimpleName());
-                reasons.add(failure.describe(provider.name()));
+                reasons.add(failure.describe(provider.vendor()));
             }
         }
         if (reasons.isEmpty()) {
-            throw new AiUnavailableException("add your own Gemini or Groq API key in Settings, or unlock it there, "
-                    + "to use AI features");
+            throw new AiUnavailableException("add your own AI key in Settings, or unlock it there, to use AI features");
         }
         throw new AiUnavailableException(String.join(". ", reasons) + ".");
     }
@@ -147,7 +147,7 @@ public class AiGateway {
     /**
      * Sends one tiny request with a key, to tell the person whether it works before they rely on it.
      *
-     * @param providerName gemini or groq
+     * @param providerName short name, such as groq
      * @param key the key to try
      * @return empty when the key works, otherwise a short reason
      */
@@ -160,13 +160,22 @@ public class AiGateway {
         } catch (RuntimeException e) {
             AiFailure failure = AiFailure.of(e);
             LOG.info("Key check for {} failed: {} ({})", providerName, failure, e.getClass().getSimpleName());
-            return Optional.of(failure.describe(providerName) + ".");
+            return Optional.of(failure.describe(provider.vendor()) + ".");
         }
+    }
+
+    /** The person's first choice, if they made one, then everyone else. */
+    private List<AiProvider> inOrderFor(UUID userId) {
+        String first = keys.firstChoice(userId).orElse(null);
+        List<AiProvider> ordered = new ArrayList<>(providers);
+        ordered.sort(Comparator.comparing(p -> !p.name().equals(first)));
+        return ordered;
     }
 
     /** Each key has its own breaker, so replacing a bad key works at once. Only a short hash of the key is held. */
     private CircuitBreaker breaker(UUID userId, AiProvider provider, String key) {
-        return breakers.get(userId + "/" + provider.name() + "/" + key.hashCode(), k -> CircuitBreaker.of("ai-" + provider.name(), BREAKER));
+        return breakers.get(userId + "/" + provider.name() + "/" + key.hashCode(),
+                k -> CircuitBreaker.of("ai-" + provider.name(), BREAKER));
     }
 
     private void count(AiProvider provider, String outcome) {
@@ -175,7 +184,7 @@ public class AiGateway {
 
     private AiAnswer call(AiProvider provider, String key, String system, String user, boolean json) {
         Prompt prompt = new Prompt(List.of(new SystemMessage(system), new UserMessage(user)),
-                options(provider.model(), json));
+                options(provider, json));
         ChatResponse response = chat(provider, key).call(prompt);
         String text = response.getResult() == null ? null : response.getResult().getOutput().getText();
         if (text == null || text.isBlank()) {
@@ -189,17 +198,19 @@ public class AiGateway {
                 .baseUrl(provider.baseUrl())
                 .apiKey(key)
                 .model(provider.model())
-                .temperature(0.2)
                 .timeout(timeout)
                 .maxRetries(0)
                 .build();
         return OpenAiChatModel.builder().options(options).build();
     }
 
-    /** Per-call options replace the defaults, so the model and temperature are set again here. */
-    private static OpenAiChatOptions options(String model, boolean json) {
-        OpenAiChatOptions.Builder builder = OpenAiChatOptions.builder().model(model).temperature(0.2);
-        if (json) {
+    /**
+     * Per-call options replace the defaults, so the model is set again here. No temperature is sent: current Claude models
+     * refuse one and reasoning models may too, and the plan and the numbers in a report are checked in code anyway.
+     */
+    private static OpenAiChatOptions options(AiProvider provider, boolean json) {
+        OpenAiChatOptions.Builder builder = OpenAiChatOptions.builder().model(provider.model());
+        if (json && provider.vendor().jsonMode()) {
             OpenAiChatModel.ResponseFormat format = new OpenAiChatModel.ResponseFormat();
             format.setType(OpenAiChatModel.ResponseFormat.Type.JSON_OBJECT);
             builder.responseFormat(format);

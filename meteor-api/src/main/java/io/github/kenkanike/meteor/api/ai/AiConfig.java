@@ -7,8 +7,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Lists the AI providers in the order they are tried. Both Gemini and Groq speak the OpenAI chat API, so one Spring
- * AI client covers both and keeps the image small enough for a free host.
+ * Lists the AI providers in the order they are tried. They all speak the OpenAI chat API, so one Spring
+ * AI client covers them and keeps the image small enough for a free host.
  */
 @Configuration
 @EnableConfigurationProperties(AiProperties.class)
@@ -17,14 +17,12 @@ public class AiConfig {
     @Bean
     List<AiProvider> aiProviders(AiProperties properties) {
         List<AiProvider> providers = new ArrayList<>();
-        add(providers, "gemini", properties.gemini());
-        add(providers, "groq", properties.groq());
-        return List.copyOf(providers);
-    }
-
-    private static void add(List<AiProvider> providers, String name, AiProperties.Provider p) {
-        if (p.configured()) {
-            providers.add(new AiProvider(name, p.model(), p.baseUrl()));
+        for (AiVendor vendor : AiVendor.values()) {
+            AiProperties.Provider p = properties.provider(vendor);
+            if (p != null && p.configured()) {
+                providers.add(new AiProvider(vendor, p.model(), p.baseUrl()));
+            }
         }
+        return List.copyOf(providers);
     }
 }
