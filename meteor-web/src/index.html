@@ -1,14 +1,31 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <title>Meteor</title>
-    <meta name="description" content="Free, open-source, AI-assisted runner for Apache JMeter load tests" />
+    <meta name="description" content="Free, open-source, AI-assisted load testing for Apache JMeter, run from your own machine" />
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <meta name="theme-color" content="#02040b" />
+    <link rel="icon" href="favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+    <link rel="manifest" href="site.webmanifest" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Meteor" />
+    <meta property="og:description" content="Free load testing for Apache JMeter, run from your own machine." />
+    <meta property="og:url" content="https://meteorjs.vercel.app/" />
+    <meta property="og:image" content="https://meteorjs.vercel.app/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <style>
+      html { background: #02040b; }
+      .boot { position: fixed; inset: 0; display: grid; place-items: center; }
+      .boot img { width: 88px; height: auto; animation: boot 1.5s ease-in-out infinite; }
+      @keyframes boot { 50% { opacity: 0.35; } }
+      @media (prefers-reduced-motion: reduce) { .boot img { animation: none; } }
+    </style>
   </head>
   <body>
-    <app-root></app-root>
+    <app-root><div class="boot"><img src="logo.svg" alt="Loading Meteor" width="88" height="71" /></div></app-root>
   </body>
 </html>
