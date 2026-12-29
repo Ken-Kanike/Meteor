@@ -9,7 +9,7 @@ export const signedIn: CanActivateFn = async () => {
   return (await auth.ready()) === 'signed-in' ? true : router.parseUrl('/sign-in');
 };
 
-/** Sends people who are already signed in from the start and sign-in pages to their dashboard. */
+/** Sends people who are already signed in from the sign-in pages to their dashboard. */
 export const signedOut: CanActivateFn = async () => {
   const auth = inject(AuthService);
   const router = inject(Router);

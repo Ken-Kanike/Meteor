@@ -3,8 +3,8 @@ import { signedIn, signedOut } from './core/auth.guard';
 
 export const routes: Routes = [
   {
+    // Open to everyone at once: waiting for the sign-in service here would leave the page blank.
     path: '',
-    canActivate: [signedOut],
     loadComponent: () => import('./pages/home/home.page').then((m) => m.HomePage),
     title: 'Meteor · AI load tests for Apache JMeter',
   },

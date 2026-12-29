@@ -1,55 +1,94 @@
-<section class="hero">
-  <span class="pill"><app-icon name="bolt" [size]="14" /> Free and open source</span>
-  <h1>Will your API hold up when <span class="glow">everyone shows up?</span></h1>
-  <p class="lead">
-    Meteor writes Apache JMeter load tests from your OpenAPI spec, runs them from your own machine, streams the
-    results live and explains what slowed down in plain words.
-  </p>
-  <div class="hero-actions">
-    <a class="cta big" routerLink="/sign-up">Get started free <app-icon name="arrowRight" /></a>
-    <a class="cta big ghost" routerLink="/sign-in">Sign in</a>
-  </div>
-
-  <div class="preview" aria-hidden="true">
-    <div class="preview-bar"><span></span><span></span><span></span></div>
-    <div class="preview-body">
-      <div class="preview-stats">
-        <div><small>Requests / s</small><strong>1,284</strong></div>
-        <div><small>p95</small><strong>182 ms</strong></div>
-        <div><small>Errors</small><strong class="ok">0.2%</strong></div>
+<section class="hero" #hero>
+  <div class="hero-main">
+    <div class="copy">
+      <p class="tag">Load testing for Apache JMeter</p>
+      <h1>
+        <span>Will your API</span>
+        <span>hold up when</span>
+        <span class="bright">everyone</span>
+        <span class="bright">shows up?</span>
+      </h1>
+      <i class="rule"></i>
+      <p class="lead">
+        Meteor writes the load test from your OpenAPI file, runs it from your own machine and tells you in plain
+        words what slowed down.
+      </p>
+      <div class="actions">
+        @if (auth.signedIn()) {
+          <a class="cta big" routerLink="/dashboard">Open dashboard <app-icon name="arrowRight" /></a>
+        } @else {
+          <a class="cta big" routerLink="/sign-up">Get started free <app-icon name="arrowRight" /></a>
+        }
+        <a class="cta big ghost" routerLink="/" fragment="how">See how it works <span class="round"><app-icon name="arrowDown" [size]="14" /></span></a>
       </div>
-      <svg viewBox="0 0 400 110" preserveAspectRatio="none" class="preview-chart">
-        <defs>
-          <linearGradient id="fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#6d5dfc" stop-opacity="0.35" />
-            <stop offset="1" stop-color="#6d5dfc" stop-opacity="0" />
-          </linearGradient>
-        </defs>
-        <path d="M0 90 C40 88 60 70 100 72 S160 60 200 58 S260 40 300 46 S360 22 400 18 V110 H0 Z" fill="url(#fill)" />
-        <path d="M0 90 C40 88 60 70 100 72 S160 60 200 58 S260 40 300 46 S360 22 400 18" fill="none" stroke="#6d5dfc" stroke-width="2.5" />
-        <path d="M0 100 C60 98 120 92 200 90 S320 80 400 74" fill="none" stroke="#e879f9" stroke-width="2" stroke-dasharray="4 4" />
-      </svg>
     </div>
+    <app-api-status class="status" />
   </div>
-</section>
 
-<section class="how">
-  <h2>From spec to report in four steps</h2>
-  <div class="steps">
-    @for (step of steps; track step.title; let i = $index) {
-      <article class="step">
-        <div class="step-icon"><app-icon [name]="step.icon" [size]="20" /></div>
-        <span class="step-num">Step {{ i + 1 }}</span>
-        <h3>{{ step.title }}</h3>
-        <p>{{ step.text }}</p>
-      </article>
+  <dl class="limits">
+    @for (item of limits; track item.label) {
+      <div>
+        <span class="orb"><app-icon [name]="item.icon" [size]="28" /></span>
+        <dd>{{ item.value }}</dd>
+        <dt>{{ item.label }}</dt>
+      </div>
     }
-  </div>
+  </dl>
 </section>
 
-<section class="closing">
-  <h2>Bring your own AI key, keep your costs at zero</h2>
-  <p>Save a free Gemini or Groq key in Settings and Meteor uses it for your drafts and reports. Without one, you
-    still get every chart and a plain report.</p>
-  <a class="cta big" routerLink="/sign-up">Create your account</a>
-</section>
+<div class="after">
+  <section class="how" id="how">
+    <h2>From API file to answer in four steps</h2>
+    <ol>
+      @for (step of steps; track step.title) {
+        <li>
+          <span class="orb"><app-icon [name]="step.icon" [size]="24" /></span>
+          <h3>{{ step.title }}</h3>
+          <p>{{ step.text }}</p>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <section class="result" id="results">
+    <div>
+      <h2>See the second it starts to struggle</h2>
+      <p>
+        Response times, requests and errors stream in while the test runs. Afterwards the report points to the
+        requests that slowed down and suggests what to try next.
+      </p>
+      <p>Every number in it is measured by the runner. AI only explains them.</p>
+    </div>
+    <figure>
+      <figcaption><strong>Checkout during a sale</strong><span>Example run</span></figcaption>
+      <svg viewBox="0 0 560 230" role="img" aria-label="Example chart: response time stays near 100 milliseconds, then climbs to 640 as users pass 300">
+        <defs>
+          <linearGradient id="run-line" x1="0" x2="1"><stop offset="0" stop-color="#6fb0ff" /><stop offset="1" stop-color="#b07bff" /></linearGradient>
+          <linearGradient id="run-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#8b7dff" stop-opacity=".34" /><stop offset="1" stop-color="#8b7dff" stop-opacity="0" /></linearGradient>
+        </defs>
+        <g class="grid"><path d="M44 30H550M44 83H550M44 136H550M44 189H550" /></g>
+        <g class="axis"><text x="36" y="34">600</text><text x="36" y="87">400</text><text x="36" y="140">200</text><text x="36" y="193">0 ms</text>
+          <text x="44" y="216" class="start">0 users</text><text x="356" y="216" class="mid">300</text><text x="550" y="216">500</text></g>
+        <path d="M44 166C110 165 150 163 210 160S310 152 350 138S420 84 460 58S520 26 550 20V189H44Z" fill="url(#run-fill)" />
+        <path class="line" pathLength="1" d="M44 166C110 165 150 163 210 160S310 152 350 138S420 84 460 58S520 26 550 20" />
+        <path class="mark" d="M356 34V189" /><circle cx="356" cy="135" r="5" class="dot" />
+        <text x="346" y="48" class="note">Slows down past 300 users</text>
+      </svg>
+    </figure>
+  </section>
+
+  <section class="trust" id="safety">
+    <h2>Built so it can’t be turned on someone else</h2>
+    <dl>
+      <div><dt>Only sites you own</dt><dd>Each host is proved before the first request, and the proof runs out after 30 days.</dd></div>
+      <div><dt>Your AI key stays with you</dt><dd>It’s locked with your passphrase in this browser. The server uses it for one request and never saves it.</dd></div>
+      <div><dt>Signed instructions</dt><dd>Your runner checks a signature on every job, so it only runs tests that came from Meteor.</dd></div>
+    </dl>
+  </section>
+
+  <section class="closing">
+    <app-icon name="orbit" [size]="34" />
+    <h2>Find the limit before your users do</h2>
+    <a class="cta big" [routerLink]="auth.signedIn() ? '/dashboard' : '/sign-up'">{{ auth.signedIn() ? 'Open dashboard' : 'Create your account' }} <app-icon name="arrowRight" /></a>
+  </section>
+</div>
