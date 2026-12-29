@@ -13,3 +13,6 @@ Meteor is an independent project and is not endorsed by The Apache Software Foun
 
 This product also includes HdrHistogram (public domain / BSD 2-Clause) and
 Spring Boot (Apache License 2.0).
+
+The web app's Earth images are based on NASA's Blue Marble and Black Marble, in the versions packaged with
+three-globe (MIT License, Copyright (c) 2019 Vasco Asturiano).
