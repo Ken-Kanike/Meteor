@@ -137,7 +137,7 @@ class RunReportTest {
         AiReport report = reports.report(f.user(), f.run().getId());
         AiReport again = reports.report(f.user(), f.run().getId());
 
-        assertThat(report.getModel()).isEqualTo("gemini-2.5-flash");
+        assertThat(report.getModel()).isEqualTo("gemini-3.8-flash");
         assertThat(report.getBodyMd()).contains("1000 requests");
         assertThat(report.getFactsJson()).contains("\"samples\":1000").contains("ERROR_RATE_PERCENT");
         assertThat(again.getId()).isEqualTo(report.getId());
@@ -179,7 +179,7 @@ class RunReportTest {
         AI.reply("gemini", "## Summary\n\nThe run sent 1000 requests with up to 10 users and p95 stayed at 100 ms.");
         AiReport better = reports.report(f.user(), f.run().getId());
 
-        assertThat(better.getModel()).isEqualTo("gemini-2.5-flash");
+        assertThat(better.getModel()).isEqualTo("gemini-3.8-flash");
         assertThat(reports.latest(f.user(), f.run().getId()).getId()).isEqualTo(better.getId());
     }
 }
