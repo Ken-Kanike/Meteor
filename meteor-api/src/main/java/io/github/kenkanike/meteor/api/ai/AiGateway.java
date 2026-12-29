@@ -8,6 +8,7 @@ import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,7 +38,7 @@ public class AiGateway {
 
     private static final Logger LOG = LoggerFactory.getLogger(AiGateway.class);
 
-    /** After half of the last six calls fail, a provider is skipped for that person for two minutes. */
+    /** After half of the last six calls fail, a provider is skipped for that person's key for two minutes. */
     static final CircuitBreakerConfig BREAKER = CircuitBreakerConfig.custom()
             .slidingWindowSize(6)
             .minimumNumberOfCalls(3)
@@ -86,7 +87,7 @@ public class AiGateway {
         Map<String, String> out = new LinkedHashMap<>();
         for (AiProvider provider : providers) {
             out.put(provider.name(), saved.containsKey(provider.name())
-                    ? breaker(userId, provider).getState().name() : "NO_KEY");
+                    ? breaker(userId, provider, saved.get(provider.name())).getState().name() : "NO_KEY");
         }
         return out;
     }
@@ -114,14 +115,13 @@ public class AiGateway {
      */
     public AiAnswer ask(UUID userId, String system, String user, boolean json) {
         Map<String, String> saved = keys.keysFor(userId);
-        boolean any = false;
+        List<String> reasons = new ArrayList<>();
         for (AiProvider provider : providers) {
             String key = saved.get(provider.name());
             if (key == null) {
                 continue;
             }
-            any = true;
-            CircuitBreaker breaker = breaker(userId, provider);
+            CircuitBreaker breaker = breaker(userId, provider, key);
             try {
                 AiAnswer answer = breaker.executeSupplier(() -> call(provider, key, system, user, json));
                 count(provider, "success");
@@ -129,16 +129,19 @@ public class AiGateway {
             } catch (CallNotPermittedException e) {
                 count(provider, "skipped");
                 LOG.info("Skipping AI provider {} while its circuit is open", provider.name());
+                reasons.add(AiFailure.NO_ANSWER.describe(provider.name()));
             } catch (RuntimeException e) {
                 count(provider, "failure");
-                LOG.warn("AI provider {} failed: {}", provider.name(), e.getClass().getSimpleName());
+                AiFailure failure = AiFailure.of(e);
+                LOG.warn("AI provider {} failed: {} ({})", provider.name(), failure, e.getClass().getSimpleName());
+                reasons.add(failure.describe(provider.name()));
             }
         }
-        if (!any) {
+        if (reasons.isEmpty()) {
             throw new AiUnavailableException("add your own Gemini or Groq API key in Settings, or unlock it there, "
                     + "to use AI features");
         }
-        throw new AiUnavailableException("the AI providers could not answer just now; check your keys in Settings");
+        throw new AiUnavailableException(String.join(". ", reasons) + ".");
     }
 
     /**
@@ -155,13 +158,15 @@ public class AiGateway {
             call(provider, key, "Answer with the single word OK.", "Are you there?", false);
             return Optional.empty();
         } catch (RuntimeException e) {
-            LOG.info("Key check for {} failed: {}", providerName, e.getClass().getSimpleName());
-            return Optional.of("the provider refused the key or could not be reached");
+            AiFailure failure = AiFailure.of(e);
+            LOG.info("Key check for {} failed: {} ({})", providerName, failure, e.getClass().getSimpleName());
+            return Optional.of(failure.describe(providerName) + ".");
         }
     }
 
-    private CircuitBreaker breaker(UUID userId, AiProvider provider) {
-        return breakers.get(userId + "/" + provider.name(), k -> CircuitBreaker.of("ai-" + provider.name(), BREAKER));
+    /** Each key has its own breaker, so replacing a bad key works at once. Only a short hash of the key is held. */
+    private CircuitBreaker breaker(UUID userId, AiProvider provider, String key) {
+        return breakers.get(userId + "/" + provider.name() + "/" + key.hashCode(), k -> CircuitBreaker.of("ai-" + provider.name(), BREAKER));
     }
 
     private void count(AiProvider provider, String outcome) {

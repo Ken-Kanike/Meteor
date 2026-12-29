@@ -15,14 +15,18 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * A local stand-in for an OpenAI-compatible chat API. Each path prefix is one provider; replies are queued per
- * provider, and an empty queue answers 503.
+ * provider, and an empty queue answers 503 or the failure set with {@link #fail}.
  */
 public final class FakeAiServer implements AutoCloseable {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final HttpServer server;
+    private record Failure(int status, String body) {
+    }
+
     private final Map<String, ConcurrentLinkedQueue<String>> replies = new ConcurrentHashMap<>();
+    private final Map<String, Failure> failures = new ConcurrentHashMap<>();
     public final List<String> prompts = new CopyOnWriteArrayList<>();
     public final List<String> paths = new CopyOnWriteArrayList<>();
     public final List<String> authorizations = new CopyOnWriteArrayList<>();
@@ -41,6 +45,11 @@ public final class FakeAiServer implements AutoCloseable {
         replies.computeIfAbsent(provider, p -> new ConcurrentLinkedQueue<>()).add(content);
     }
 
+    /** Sets how a provider answers when no reply is queued. */
+    public void fail(String provider, int status, String body) {
+        failures.put(provider, new Failure(status, body));
+    }
+
     private void handle(HttpExchange exchange) throws IOException {
         String path = exchange.getRequestURI().getPath();
         paths.add(path);
@@ -49,7 +58,9 @@ public final class FakeAiServer implements AutoCloseable {
         String provider = path.split("/")[1];
         String content = replies.getOrDefault(provider, new ConcurrentLinkedQueue<>()).poll();
         if (content == null) {
-            send(exchange, 503, "{\"error\":{\"message\":\"unavailable\"}}");
+            Failure failure = failures.getOrDefault(provider,
+                    new Failure(503, "{\"error\":{\"message\":\"unavailable\"}}"));
+            send(exchange, failure.status(), failure.body());
             return;
         }
         String body = JSON.writeValueAsString(Map.of(

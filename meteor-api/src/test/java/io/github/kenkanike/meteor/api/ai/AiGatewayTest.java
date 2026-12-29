@@ -121,6 +121,35 @@ class AiGatewayTest {
     }
 
     @Test
+    void saysWhyAKeyCheckFailedInsteadOfAlwaysBlamingTheKey() {
+        AiGateway gateway = gateway(false, false);
+
+        fake.fail("groq", 400, "{\"error\":{\"message\":\"retired\",\"type\":\"invalid_request_error\","
+                + "\"code\":\"model_decommissioned\"}}");
+        assertThat(gateway.check("groq", "k")).hasValueSatisfying(r -> assertThat(r).contains("no longer offers"));
+        fake.fail("groq", 401, "{\"error\":{\"message\":\"Invalid API Key\",\"code\":\"invalid_api_key\"}}");
+        assertThat(gateway.check("groq", "k")).hasValueSatisfying(r -> assertThat(r).contains("refused your key"));
+        fake.fail("groq", 429, "{\"error\":{\"message\":\"slow down\"}}");
+        assertThat(gateway.check("groq", "k")).hasValueSatisfying(r -> assertThat(r).contains("limit"));
+        fake.fail("gemini", 400, "{\"error\":{\"message\":\"API key not valid. Please pass a valid API key.\"}}");
+        assertThat(gateway.check("gemini", "k")).hasValueSatisfying(r -> assertThat(r).contains("refused your key"));
+    }
+
+    @Test
+    void aReplacedKeyWorksAtOnceAfterTheOldOneKeptFailing() {
+        AiGateway gateway = gateway(false, true);
+        for (int i = 0; i < 3; i++) {
+            assertThatThrownBy(() -> gateway.ask(USER, "s", "u", false)).isInstanceOf(AiUnavailableException.class);
+        }
+        assertThat(gateway.states(USER)).containsEntry("groq", "OPEN");
+
+        saved.put(USER, Map.of("groq", "a-new-groq-key"));
+        fake.reply("groq", "hello");
+
+        assertThat(gateway.ask(USER, "s", "u", false).text()).isEqualTo("hello");
+    }
+
+    @Test
     void reportsWhenEveryProviderFails() {
         assertThatThrownBy(() -> gateway(true, true).ask(USER, "s", "u", false))
                 .isInstanceOf(AiUnavailableException.class)
