@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/meteor-logo-dark.svg" />
+    <img src="assets/meteor-logo-light.svg" alt="Meteor" height="56" />
+  </picture>
+</p>
+
 # The runner
 
 The runner is the part of Meteor that sends load. It runs on your machine, in Docker or as a jar.

@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/meteor-logo-dark.svg" />
+    <img src="assets/meteor-logo-light.svg" alt="Meteor" height="56" />
+  </picture>
+</p>
+
 # Hosting Meteor for free
 
 This guide puts the database on Neon, sign-in on Clerk, the api on Render and the web app on Vercel, all on free

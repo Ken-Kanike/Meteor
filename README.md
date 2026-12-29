@@ -1,8 +1,19 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/meteor-logo-dark.svg" />
+    <img src="docs/assets/meteor-logo-light.svg" alt="Meteor" height="88" />
+  </picture>
+</p>
+
 # Meteor
 
 **Free, open-source, AI-assisted load testing for Apache JMeter.**
 
 Meteor tells developers whether their app or API will hold up when many people use it at once. It drives [Apache JMeter](https://jmeter.apache.org/), the long-standing open-source load-testing engine, and hides its hard parts behind a simple web app and AI.
+
+**Live:** [meteorjs.vercel.app](https://meteorjs.vercel.app)
+
+![Meteor's landing page](docs/assets/landing.jpg)
 
 > Status: early development. The roadmap below shows what is built and what comes next.
 
@@ -149,7 +160,7 @@ flowchart LR
 | AI | Spring AI 2.x with Google Gemini and Groq | AI kept inside the Java codebase |
 | Load engine | Apache JMeter 5.6.3 through its Java API | Proven engine; existing `.jmx` files keep working |
 | API contracts | OpenAPI 3 (springdoc for Meteor's API, swagger-parser for user specs) | One spec drives docs and checks |
-| Frontend | Angular (standalone components, signals), Angular Material, ECharts | Typed, structured frontend with fast live charts |
+| Frontend | Angular (standalone components, signals), Angular Material, Chart.js, Three.js | Typed, structured frontend with fast live charts |
 | Build | Maven multi-module with Maven wrapper | One build for every Java module |
 | CI/CD | GitHub Actions, plus a Jenkinsfile running the same stages | Free for public repos; portable to Jenkins |
 | Containers | Docker, Docker Compose, images on GitHub Container Registry | Same images locally and in hosting |

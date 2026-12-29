@@ -11,11 +11,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
   OAuth 2 resource server and keeps no session cookie, so writes no longer need CSRF tokens.
 - AI features use each person's own Gemini or Groq key instead of keys held by the server. `GEMINI_API_KEY`,
   `GROQ_API_KEY` and `AI_DAILY_CALLS_TOTAL` are gone; the per-person daily guard now defaults to 50.
-- The web app has a new design: sidebar navigation, a landing page, light and dark mode, Inter, empty states and
-  layouts that work on phones.
+- The web app has a new design built around Meteor's logo: a landing page in front of a 3D space scene, one bar of
+  navigation across the top, and matching light and dark themes for the signed-in app.
+- The landing page no longer waits for the sign-in service before it shows.
 
 ### Added
 
+- A live server status on the landing page, and a notice when the free server is waking up.
 - A Settings page where each person adds, tests, replaces and removes their own AI keys. Keys stay in their
   browser, sealed with AES-256-GCM under a passphrase, and are sent only with their own AI requests; the server
   never stores them.

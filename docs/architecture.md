@@ -1,3 +1,10 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/meteor-logo-dark.svg" />
+    <img src="assets/meteor-logo-light.svg" alt="Meteor" height="56" />
+  </picture>
+</p>
+
 # Architecture
 
 Meteor turns an OpenAPI spec or a `.jmx` file into a load test, runs it from the user's own machine, streams the
