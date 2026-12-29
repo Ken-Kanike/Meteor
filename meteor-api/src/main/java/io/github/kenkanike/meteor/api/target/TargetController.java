@@ -39,9 +39,9 @@ public class TargetController {
         Target target = started.target();
         String instructions = switch (target.getMethod()) {
             case DNS -> "Add a TXT record named " + DnsChallengeSource.RECORD_PREFIX + target.getHost()
-                    + " with this value, then press Verify.";
+                    + " with this value.";
             case FILE -> "Serve this value as plain text at https://" + target.getHost() + FileChallengeSource.PATH
-                    + ", then press Verify.";
+                    + ".";
         };
         return new ChallengeView(TargetView.of(target), started.challenge(), instructions);
     }

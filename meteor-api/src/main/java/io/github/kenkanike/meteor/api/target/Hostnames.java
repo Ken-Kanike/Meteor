@@ -36,17 +36,17 @@ final class Hostnames {
         try {
             host = IDN.toASCII(host, IDN.USE_STD3_ASCII_RULES);
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("not a valid host name");
+            throw new IllegalArgumentException("that is not a valid host name; it should look like api.example.com");
         }
         if (IPV4.matcher(host).matches()) {
             throw new IllegalArgumentException("use a host name, not an IP address");
         }
         if (host.length() > 253 || !host.contains(".")) {
-            throw new IllegalArgumentException("not a valid public host name");
+            throw new IllegalArgumentException("enter a public host name, such as api.example.com");
         }
         for (String label : host.split("\\.")) {
             if (!LABEL.matcher(label).matches()) {
-                throw new IllegalArgumentException("not a valid host name");
+                throw new IllegalArgumentException("that is not a valid host name; it should look like api.example.com");
             }
         }
         if (host.equals("localhost") || host.endsWith(".localhost") || host.endsWith(".local")
