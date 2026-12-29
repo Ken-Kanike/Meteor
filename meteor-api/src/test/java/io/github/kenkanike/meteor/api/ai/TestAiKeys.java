@@ -15,7 +15,7 @@ public final class TestAiKeys {
 
     public static void sendGeminiKey() {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.addHeader(RequestAiKeys.HEADERS.get("gemini"), GEMINI);
+        request.addHeader(AiVendor.GEMINI.header(), GEMINI);
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
     }
 

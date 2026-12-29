@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 class AiAllowanceTest {
 
     private static AiProperties perUser(int calls) {
-        return new AiProperties(null, null, Duration.ofSeconds(5), calls);
+        return AiProperties.of(null, null, Duration.ofSeconds(5), calls);
     }
 
     @Test

@@ -41,7 +41,7 @@ class PlanDraftServiceTest {
     @BeforeEach
     void start() throws Exception {
         fake = new FakeAiServer();
-        AiProperties properties = new AiProperties(
+        AiProperties properties = AiProperties.of(
                 new AiProperties.Provider("gemini-test", fake.baseUrl("gemini")),
                 new AiProperties.Provider("groq-test", fake.baseUrl("groq")), Duration.ofSeconds(5), 20);
         AiKeySource keys = user -> java.util.Map.of("gemini", "test-key");

@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,7 +39,7 @@ class AiGatewayTest {
             keys.put("groq", "groq-key-of-this-user");
         }
         saved.put(USER, keys);
-        AiProperties properties = new AiProperties(
+        AiProperties properties = AiProperties.of(
                 new AiProperties.Provider("gemini-test", fake.baseUrl("gemini")),
                 new AiProperties.Provider("groq-test", fake.baseUrl("groq")),
                 Duration.ofSeconds(5), 20);
@@ -133,6 +134,54 @@ class AiGatewayTest {
         assertThat(gateway.check("groq", "k")).hasValueSatisfying(r -> assertThat(r).contains("limit"));
         fake.fail("gemini", 400, "{\"error\":{\"message\":\"API key not valid. Please pass a valid API key.\"}}");
         assertThat(gateway.check("gemini", "k")).hasValueSatisfying(r -> assertThat(r).contains("refused your key"));
+    }
+
+    @Test
+    void triesTheProviderThePersonChoseBeforeTheOthers() {
+        gateway(true, true);
+        AiKeySource choosesGroq = new AiKeySource() {
+            @Override
+            public Map<String, String> keysFor(UUID user) {
+                return saved.get(user);
+            }
+
+            @Override
+            public Optional<String> firstChoice(UUID user) {
+                return Optional.of("groq");
+            }
+        };
+        AiGateway gateway = new AiGateway(List.of(
+                new AiProvider(AiVendor.GEMINI, "gemini-test", fake.baseUrl("gemini")),
+                new AiProvider(AiVendor.GROQ, "groq-test", fake.baseUrl("groq"))), choosesGroq, Duration.ofSeconds(5));
+        fake.reply("gemini", "from gemini");
+        fake.reply("groq", "from groq");
+
+        assertThat(gateway.ask(USER, "s", "u", false).text()).isEqualTo("from groq");
+        assertThat(gateway.ask(USER, "s", "u", false).text()).isEqualTo("from gemini");
+    }
+
+    @Test
+    void leavesOutSettingsThatSomeProvidersRefuse() {
+        Map<String, String> keys = Map.of("anthropic", "key-1", "openai", "key-2");
+        AiProvider claude = new AiProvider(AiVendor.ANTHROPIC, "claude-test", fake.baseUrl("anthropic"));
+        AiProvider openai = new AiProvider(AiVendor.OPENAI, "gpt-test", fake.baseUrl("openai"));
+        fake.reply("anthropic", "{}");
+        fake.reply("openai", "{}");
+
+        new AiGateway(List.of(claude), user -> keys, Duration.ofSeconds(5)).ask(USER, "s", "u", true);
+        new AiGateway(List.of(openai), user -> keys, Duration.ofSeconds(5)).ask(USER, "s", "u", true);
+
+        assertThat(fake.prompts.get(0)).doesNotContain("temperature").doesNotContain("response_format");
+        assertThat(fake.prompts.get(1)).doesNotContain("temperature").contains("json_object");
+    }
+
+    @Test
+    void tellsAnEmptyAccountFromABadKey() {
+        assertThat(AiFailure.of(402, "")).isEqualTo(AiFailure.LIMIT_REACHED);
+        assertThat(AiFailure.of(400, "Your credit balance is too low to access the Anthropic API"))
+                .isEqualTo(AiFailure.LIMIT_REACHED);
+        assertThat(AiFailure.of(403, "")).isEqualTo(AiFailure.KEY_REFUSED);
+        assertThat(AiFailure.of(404, "")).isEqualTo(AiFailure.MODEL_UNAVAILABLE);
     }
 
     @Test

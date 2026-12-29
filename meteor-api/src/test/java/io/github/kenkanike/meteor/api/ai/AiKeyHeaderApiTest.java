@@ -108,8 +108,19 @@ class AiKeyHeaderApiTest {
         MeteorPrincipal me = user("user_hdr3");
         mvc.perform(get("/api/v1/ai/status").with(TestAuth.as(me)).header("X-Meteor-Gemini-Key", "not a key"))
                 .andExpect(status().isBadRequest());
-        mvc.perform(post("/api/v1/ai/key-check/openai").with(TestAuth.as(me)).header("X-Meteor-Groq-Key", GROQ_KEY))
+        mvc.perform(post("/api/v1/ai/key-check/nosuch").with(TestAuth.as(me)).header("X-Meteor-Groq-Key", GROQ_KEY))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void readsEveryProvidersKeyFromItsOwnHeader() throws Exception {
+        MeteorPrincipal me = user("user_hdr4");
+        for (AiVendor vendor : AiVendor.values()) {
+            mvc.perform(get("/api/v1/ai/status").with(TestAuth.as(me))
+                            .header(vendor.header(), "sk-aFakeKeyForTests_0001"))
+                    .andExpect(jsonPath("$.available").value(true))
+                    .andExpect(jsonPath("$.providers." + vendor.id()).value("CLOSED"));
+        }
     }
 
     @Test
